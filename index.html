@@ -1,0 +1,903 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paper Trading Desk - public copy</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Read-only public copy of a paper trading desk: pretend money, not advice.">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--well:#0f141b;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--dim:#6e7681;--up:#3fb950;--dn:#f85149;--acc:#58a6ff;--warn:#d29922;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,Segoe UI,sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:16px;margin:0}.pill{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:#1f3d2a;color:var(--up)}.bad{background:#4a1d1d;color:var(--dn)}.mut{color:var(--mut)}
+main{padding:14px 18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:4px 0 8px}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.feed{max-height:560px;overflow:auto}.row{border-bottom:1px solid var(--line);padding:7px 2px}.row:last-child{border:0}
+.tag{font-size:11px;padding:1px 7px;border-radius:5px;margin-right:6px;font-weight:600}.TRADE{background:#1f3d2a;color:var(--up)}.NO{background:#2d333b;color:var(--mut)}
+.EXIT{background:#1d2d4a;color:var(--acc)}.ALERT{background:#4a1d1d;color:var(--dn)}.NOTE{background:#3a2f12;color:var(--warn)}
+.verd{font-size:12px;color:var(--mut);margin-top:3px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}
+th{color:var(--mut);font-weight:500}svg{width:100%;display:block}.bar{height:20px;background:var(--acc);border-radius:4px;opacity:.8}
+.tape{overflow:hidden;white-space:nowrap;border-bottom:1px solid var(--line);background:#0a0e14;font-size:13px;padding:6px 0}
+.tape span.in{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}.tape b{margin:0 22px 0 6px}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.mk{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}.mk .card{padding:9px 11px}
+[data-asset]{cursor:pointer}.card[data-asset]:hover,.tr[data-asset]:hover{border-color:#58a6ff}
+a.as{color:var(--acc);cursor:pointer;text-decoration:none;font-weight:600}a.as:hover{text-decoration:underline}
+.goal{position:relative;height:26px;background:#21262d;border-radius:6px;margin:24px 0 30px}
+.goal .fill{position:absolute;top:0;bottom:0}.goal .tick{position:absolute;top:-4px;bottom:-4px;width:1px;background:#8b949e}
+.gl{position:absolute;font-size:11px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+input{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:110px}
+button{background:#238636;color:#fff;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
+.rb{background:#21262d;color:var(--txt);border:1px solid var(--line);padding:3px 9px;margin-left:3px;border-radius:5px;font-size:12px}.rb.on{background:#1f6feb;border-color:#1f6feb}
+.eqtip{position:absolute;pointer-events:none;background:#1c2128ee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;display:none;white-space:nowrap;z-index:4}
+.lg{cursor:pointer;margin-right:12px}.lg.off{opacity:.35;text-decoration:line-through}
+.fl{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+/* ---- live map: the factory floor ---- */
+.maphead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.maphead h2{margin:0}
+.rp{font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.04em;color:#f2cc60;border:1px solid #6b5a1e;background:#2a2410;border-radius:99px;padding:2px 9px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:62px;align-items:stretch}
+.map{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:56px clamp(60px,5.2vw,100px);padding:28px 20px 22px;border:1px solid #232b36;border-radius:12px;
+ background-color:#0a0f15;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:34px 34px}
+.map::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:11px 11px 0 0;opacity:.5;background:repeating-linear-gradient(135deg,#d29922 0 10px,#1b2028 10px 20px)}
+svg.wires{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.node{position:relative;z-index:1;background:linear-gradient(180deg,#161d27,#0f141b 62%);border:1px solid #2b3440;border-radius:10px;padding:0 11px;display:flex;flex-direction:column;min-height:182px;cursor:pointer;min-width:0;box-shadow:0 8px 16px rgba(0,0,0,.4)}
+.node::before{content:"";display:block;flex:none;height:5px;margin:0 -11px 8px;border-radius:9px 9px 0 0;background:var(--g);background:repeating-linear-gradient(135deg,var(--g) 0 9px,color-mix(in srgb,var(--g) 38%,#0d1117) 9px 18px)}
+.node:hover,.node:focus-visible{border-color:#58a6ff;outline:none}
+.g-agent{--g:#338ced}.g-infra{--g:#00a888}.g-guard{--g:#d28e05}
+.nh{display:flex;align-items:flex-start;gap:9px}.nx{min-width:0;flex:1}.nr{display:flex;align-items:center;gap:6px;min-height:18px}
+@keyframes blink{50%{opacity:.25}}
+.nt{font:600 12px/1.15 ui-monospace,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase}
+.st{margin-left:auto;font:600 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:2px 5px}
+.s-ok .st{color:var(--up);border-color:#23633a}.s-bad .st{color:var(--dn);border-color:#6b2a2a}.s-warn .st{color:var(--warn);border-color:#5c4a16}
+.ns{font-size:11px;color:var(--mut);margin:3px 0 6px;line-height:1.3}#n-analyst .ns,#n-skeptic .ns,#n-risk .ns{padding-right:20px}
+.hd{font-weight:600;font-size:13.5px}
+.ls{font-size:11.5px;color:var(--mut);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}
+.lk{font:600 10px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--dim);margin-right:5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 9px}
+.chip{font-size:11px;line-height:1.35;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--mut);background:#0d1117;max-width:100%;overflow-wrap:anywhere}
+.chip b{color:var(--txt);font-weight:600;margin-left:4px}.chip b.up{color:var(--up)}.chip b.dn{color:var(--dn)}.chip.go{cursor:pointer;border-color:#2f5f9e;color:var(--txt)}.chip.go:hover{background:#1f6feb33;border-color:#58a6ff}.chip.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:#1f6feb66;border-color:#58a6ff}100%{background:#0d1117;border-color:var(--line)}}
+.ft{margin:auto -11px 0;padding:6px 11px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#0b1016;border-radius:0 0 9px 9px}
+.fk{font:600 10px ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.fv{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.node.pulse{animation:pulse .9s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--g)}100%{box-shadow:0 0 0 16px transparent}}
+.bub{position:absolute;left:50px;top:-15px;font-size:11px;font-weight:600;background:#e6edf3;color:#0d1117;border-radius:9px 9px 9px 2px;padding:2px 9px;animation:rise 3.3s ease-out forwards;pointer-events:none;white-space:nowrap;z-index:3;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+@keyframes rise{0%{opacity:0;transform:translateY(8px) scale(.9)}8%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+/* the robots: one at every station; eyes and lamp follow the station's state */
+.botw{flex:none;width:46px;height:54px;position:relative}
+.bot{width:46px;height:54px;display:block;overflow:visible;--eye:#79c0ff;--lamp:#3fb950}
+.s-warn .bot{--eye:#e3b341;--lamp:#d29922}.s-bad .bot{--eye:#ff7b72;--lamp:#f85149}.s-idle .bot{--eye:#5b6675;--lamp:#484f58}
+.b-m{fill:#b9c4d0}.b-m2{fill:#8b97a6}.b-d{fill:#161c25}.b-t{fill:#2a323e}.b-a{fill:var(--g)}.b-e{fill:var(--eye)}.b-l{fill:var(--lamp)}.b-w{fill:#eef2f6}
+.b-s{fill:none;stroke:#8b97a6;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.b-sa{fill:none;stroke:var(--g);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.b-se{fill:none;stroke:var(--eye);stroke-width:1.3;stroke-linecap:round}
+.b-g{font:700 8px ui-monospace,Consolas,monospace;fill:var(--g);text-anchor:middle}
+.b-up,.b-eyes,.b-armL,.b-armR,.b-scan,.b-paper,.b-wave{transform-box:fill-box}
+.s-ok .b-up,.s-warn .b-up{animation:bob 2.9s ease-in-out infinite;animation-delay:var(--dl,0s)}@keyframes bob{50%{transform:translateY(-1.5px)}}
+.b-eyes{transform-origin:50% 50%}.s-ok .b-eyes,.s-warn .b-eyes{animation:wink 5.2s infinite;animation-delay:var(--dl,0s)}
+@keyframes wink{0%,91%,100%{transform:scaleY(1)}94.5%{transform:scaleY(.08)}}
+.s-idle .b-eyes{transform:scaleY(.22)}
+.s-ok .b-l{animation:lamp 2.4s ease-in-out infinite}@keyframes lamp{50%{opacity:.4}}
+.s-bad .b-l{animation:blink 1.1s steps(2) infinite}.s-bad .b-up{transform:rotate(-6deg);transform-origin:50% 100%}
+.b-armL,.b-armR{transform-origin:50% 10%}
+.s-ok .b-scan,.s-warn .b-scan{animation:scan 1.9s ease-in-out infinite alternate}@keyframes scan{to{transform:translateX(10.6px)}}
+.b-wave{opacity:0}.node.rx .b-wave{animation:wave 1.5s ease-out infinite}@keyframes wave{0%{opacity:0;transform:translateY(2px)}40%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
+.b-zz{display:none;font:700 8px ui-monospace,Consolas,monospace;fill:#8b949e}.s-idle .b-zz{display:block;animation:zz 3.2s ease-in-out infinite}@keyframes zz{0%{opacity:0;transform:none}30%{opacity:1}100%{opacity:0;transform:translate(4px,-7px)}}
+.botw.work .b-armR{animation:work .5s ease-in-out 3}.botw.work .b-armL{animation:work2 .5s ease-in-out 3}.botw.work .b-paper{animation:paper .5s ease-in-out 3}
+#n-twins.busy .b-armR{animation:work .9s ease-in-out infinite}#n-twins.busy .b-armL{animation:work2 .9s ease-in-out infinite}
+@keyframes work{50%{transform:rotate(-58deg)}}@keyframes work2{50%{transform:rotate(46deg)}}@keyframes paper{50%{transform:translateY(1.6px)}}
+.botw.give-r .b-armR,.botw.take-r .b-armR{animation:armR .72s ease-in-out}.botw.give-l .b-armL,.botw.take-l .b-armL{animation:armL .72s ease-in-out}
+.botw.give-d .b-armL{animation:pushL .7s ease-in-out}.botw.give-d .b-armR{animation:pushR .7s ease-in-out}
+.botw.take-u .b-armL{animation:upL .7s ease-in-out}.botw.take-u .b-armR{animation:upR .7s ease-in-out}
+@keyframes armR{0%,100%{transform:none}35%{transform:rotate(-118deg)}62%{transform:rotate(-96deg)}}@keyframes armL{0%,100%{transform:none}35%{transform:rotate(118deg)}62%{transform:rotate(96deg)}}
+@keyframes pushL{0%,100%{transform:none}42%{transform:rotate(-34deg)}}@keyframes pushR{0%,100%{transform:none}42%{transform:rotate(34deg)}}
+@keyframes upL{0%,100%{transform:none}45%{transform:rotate(150deg)}}@keyframes upR{0%,100%{transform:none}45%{transform:rotate(-150deg)}}
+/* scrap bin at the stations that turn work down, and what they throw into it */
+.bin{position:absolute;right:9px;top:36px;width:15px;height:17px;opacity:.85}.bin svg{width:15px;height:17px;display:block}
+.tossed{position:absolute;width:7px;height:7px;border-radius:1.5px;background:#f2cc60;border:1px solid #0a0f15;left:44px;top:34px;z-index:4;pointer-events:none;animation:toss .85s cubic-bezier(.3,.1,.6,1) forwards}
+@keyframes toss{0%{left:44px;top:34px;opacity:1;transform:rotate(0)}45%{top:-8px;opacity:1}100%{left:calc(100% - 22px);top:34px;opacity:0;transform:rotate(300deg)}}
+/* conveyor belts between the stations, and the parcels on them */
+.belt .bc{fill:none;stroke:#2b3441;stroke-width:13}.belt .bb{fill:none;stroke:#11161d;stroke-width:9}
+.belt .bt{fill:none;stroke:#3a4452;stroke-width:9;stroke-dasharray:2 9}
+.belt.l1 .bc{stroke:#31405a}.belt.l1 .bt{stroke:#4a6ea3;animation:tread 2.4s linear infinite}
+.belt.l2 .bc,.belt.on .bc{stroke:#3d64a0}.belt.l2 .bt,.belt.on .bt{stroke:#79b8ff;animation:tread .275s linear infinite}@keyframes tread{to{stroke-dashoffset:-11}}
+.belt.tube .bc{stroke-width:7;stroke:#252d38}.belt.tube .bb{stroke-width:4}.belt.tube .bt{stroke-width:4;stroke-dasharray:1.5 6.5}
+.belt.tube.l1 .bc{stroke:#2c3a52}.belt.tube.l2 .bc,.belt.tube.on .bc{stroke:#36568a}.belt.tube.l1 .bt{animation:tread2 1.75s linear infinite}.belt.tube.l2 .bt,.belt.tube.on .bt{animation:tread2 .2s linear infinite}@keyframes tread2{to{stroke-dashoffset:-8}}
+.chev{fill:none;stroke:#7d8896;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.belt.l2 .chev,.belt.on .chev{stroke:#e6f1ff}
+.wlab{font:10px ui-monospace,Consolas,monospace;fill:#9aa5b1;paint-order:stroke;stroke:#0a0f15;stroke-width:5px;stroke-linejoin:round}
+.pc{stroke:#0a0f15;stroke-width:1}.pc .pk{fill:none;stroke:#0a0f15;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.pc-px{fill:#a5d6ff}.pc-idea{fill:#f2cc60}.pc-plan{fill:#79c0ff}.pc-ok{fill:#56d364}.pc-ord{fill:#d2a8ff}.pc-trade{fill:#39c5cf}.pc-doc{fill:#e6edf3}.pc-alert{fill:#ff7b72}.pc-res{fill:#f2cc60}
+.maplegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:11.5px;color:var(--mut)}.maplegend span{display:inline-flex;align-items:center;gap:6px}
+.maplegend i{display:inline-block;width:26px;height:8px;border-radius:2px;border:1px solid #2b3441;background:repeating-linear-gradient(90deg,#3a4452 0 2px,#11161d 2px 7px)}
+.maplegend i.l1{border-color:#31405a;background:repeating-linear-gradient(90deg,#4a6ea3 0 2px,#11161d 2px 7px)}.maplegend i.l2{border-color:#3d64a0;background:repeating-linear-gradient(90deg,#79b8ff 0 2px,#11161d 2px 7px)}
+.maplegend i.pp{width:9px;height:9px;border-color:#0a0f15;background:#f2cc60}
+.shbot{display:inline-block;vertical-align:middle;margin-right:4px}.shbot .bot{width:34px;height:40px}
+.tapev{border:1px solid var(--line);border-radius:8px;background:var(--well);display:flex;flex-direction:column;min-height:320px;min-width:0;contain:size}
+.tapev .th{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:8px 6px;border-bottom:1px solid var(--line)}.tot .k{font-size:10px}.tot b{font-size:14px;font-variant-numeric:tabular-nums}
+.tfil{display:flex;gap:4px;padding:7px 10px;border-bottom:1px solid var(--line)}.tfil .rb{margin:0}
+.tl{overflow:auto;padding:8px 10px;display:grid;gap:6px;align-content:start;flex:1}
+.tr{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;border:1px dashed var(--line);border-radius:7px;padding:6px 8px}
+.tr .t1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.tr .t2{font-size:12px;color:var(--mut);overflow-wrap:anywhere}.tr .t3{font-size:11px;color:var(--dim);margin-top:1px}
+.tr.win{border-color:#23633a;background:#12261a}.tr.loss{border-color:#6b2a2a;background:#2a1517}
+.pm{width:24px;height:24px;border-radius:5px;display:grid;place-items:center;font-weight:700;color:#fff;background:#484f58}.win .pm{background:#2ea043}.loss .pm{background:#da3633}
+.tr .amt{font-variant-numeric:tabular-nums}.tr.pop{animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{0%{opacity:0;transform:scale(.6) translateX(-30px)}60%{opacity:1;transform:scale(1.04)}100%{transform:none}}
+.tg{font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:0 5px;border-radius:4px;background:#2d333b;color:var(--mut);margin-left:4px}
+/* ---- detail sheet ---- */
+.modal{position:fixed;inset:0;background:#010409d9;z-index:20;display:none;align-items:flex-start;justify-content:center;padding:26px 18px;overflow:auto}.modal.on{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;width:min(1340px,100%);padding:14px 16px;animation:sheet .25s ease-out}
+@keyframes sheet{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.shead{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.shead .big{font-size:22px;font-weight:700}.shead .x{margin-left:auto}
+.x{background:#21262d;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 11px}
+.dgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr)}@media(max-width:1000px){.dgrid{grid-template-columns:1fr}}
+.sub{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--well);min-width:0}.sub+.sub{margin-top:14px}
+.sub h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}.kv span{color:var(--mut)}.kv b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.lad{font-variant-numeric:tabular-nums;font-size:12px}.lad .r{display:grid;grid-template-columns:1fr 1fr;position:relative;padding:1px 6px}.lad .r span:last-child{text-align:right}
+.lad .r i{position:absolute;right:0;top:1px;bottom:1px;opacity:.25;border-radius:2px}.lad .sp{text-align:center;color:var(--mut);padding:4px 0;border-block:1px solid var(--line);margin:3px 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.prog{position:relative;height:10px;background:#21262d;border-radius:5px;margin:22px 0 22px}.prog i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--txt)}
+.prog .pl{position:absolute;font-size:10.5px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.ctip{position:absolute;pointer-events:none;background:#1c2128f2;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;display:none;white-space:nowrap;z-index:4}
+.vd{display:grid;grid-template-columns:70px 96px 1fr;gap:6px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line)}.vd:last-child{border:0}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+/* ---- learning book ---- */
+.lb-st{display:grid;gap:7px;font-size:13px;margin:8px 0 2px}.lb-st .tag{margin-right:8px}
+.lb-h{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 0 4px}
+.lb-ax{display:flex;justify-content:space-between;width:150px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.lb-t{min-width:1000px}.lb-t td.w{white-space:nowrap}.lb-t .tag{white-space:nowrap}.lb-t td{vertical-align:middle}.lb-t td.n,.lb-t th.n{text-align:right;white-space:nowrap}.lb-t td.m{padding-top:2px;padding-bottom:2px;width:162px}
+.lb-l{margin:4px 0 0;padding-left:18px;font-size:13px}.lb-l li{margin:4px 0}
+.lb-w{overflow-x:auto}
+/* ---- arbitrage watch ---- */
+.gp-t td.n,.gp-t th.n{text-align:right;white-space:nowrap}.gp-t td{vertical-align:middle}.gp-t td.w{white-space:nowrap}
+.gp-ax{font-size:11px;fill:#8b949e}.gp-c{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 0}
+/* ---- settings editor ---- */
+.banner{display:none;background:#4a1d1d;color:#ffb4ae;border-bottom:1px solid #6b2a2a;padding:8px 18px;font-size:13px;cursor:pointer}
+.sgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr)}@media(max-width:1000px){.sgrid{grid-template-columns:1fr}}
+.ed{display:grid;grid-template-columns:auto minmax(0,1fr);border:1px solid var(--line);border-radius:6px;background:#0d1117;height:62vh;min-height:320px;overflow:hidden}
+.ed pre,.ed textarea{margin:0;border:0;font:12.5px/1.5 ui-monospace,Consolas,monospace;tab-size:2}
+.ed pre{overflow:hidden;text-align:right;color:var(--dim);padding:8px 8px 60px 10px;border-right:1px solid var(--line);user-select:none;background:#0b1016;min-width:38px}
+.ed pre b{color:#fff;background:#da3633;font-weight:700;border-radius:3px;padding:0 3px;margin:0 -3px}
+.ed textarea{width:100%;height:100%;resize:none;background:transparent;color:var(--txt);padding:8px 10px;outline:none;white-space:pre;overflow:auto;border-radius:0}
+.ed textarea:focus-visible{box-shadow:inset 0 0 0 1px #58a6ff}
+.sbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.sbar .rb{margin:0;padding:5px 12px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.errl{color:#ffb4ae;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}.errl[data-line]{cursor:pointer}.errl[data-line]:hover{text-decoration:underline}
+.chg{font-size:13px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.chg:last-child,.errl:last-child{border:0}
+.okb{color:var(--up);font-weight:600}
+details.why summary{cursor:pointer;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}details.why[open] summary{margin-bottom:8px}
+details.why td:first-child{white-space:nowrap}
+@media(max-width:1150px){.mapgrid{grid-template-columns:1fr;gap:16px}.map{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:22px 12px 14px}svg.wires{display:none}.node{grid-column:auto!important;grid-row:auto!important}.maplegend .bl{display:none}.tapev{contain:none;max-height:760px}}
+@media(max-width:560px){.map{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}main{padding:12px 10px}#wl,#days,#twins,#safe,#funnel{overflow-x:auto}}
+.pubbar{display:none;background:#10243d;color:#c9e1ff;border-bottom:1px solid #1f4b7a;padding:7px 18px;font-size:13px}.pubbar b{color:#fff}.pubbar.old{background:#3a2f12;color:#f2d68b;border-color:#6b5a1e}.pub .own{display:none!important}.pubnote{font-size:13px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
+<span class="mut" id="clock"></span><button class="rb own" id="setbtn" style="margin-left:auto" title="See and change the desk's limits and choices">&#9881; Settings</button><span class="mut" id="upd">updates every 5 s</span></header>
+<div class="pubbar" id="pubbar" role="status"></div>
+<div class="banner" id="setwarn" role="button" tabindex="0"></div>
+<div class="tape"><span class="in" id="tape">Results tape: closed trades appear here.</span></div>
+<main>
+<div class="grid" id="tiles"></div>
+<div class="card">
+ <div class="maphead"><h2>Live flow: who is doing what, right now</h2><span class="mut" id="scaninfo" style="font-size:12px"></span><span class="rp" id="rpl" hidden></span>
+  <span style="margin-left:auto" class="mut" id="maphint">Click any station for its details.</span><button class="rb" id="replay" title="Play the last look again, with its real counts">&#9654; Replay last look</button><button class="rb" id="replay2" title="Play back the last look that raised ideas, with its real counts" hidden></button></div>
+ <div class="mapgrid"><div class="map" id="map"></div>
+  <div class="tapev" id="tapev"><div class="th"><b style="font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.09em">RESULTS TAPE</b><button class="rb" id="tapereplay" style="margin-left:auto">&#9654; Replay</button></div>
+   <div class="tot"><div><div class="k">Desk closed</div><b id="tt-desk">-</b></div><div><div class="k">Twins closed</div><b id="tt-twin">-</b></div><div><div class="k">Open now</div><b id="tt-open">-</b></div></div>
+   <div class="tfil" id="tfil"></div><div class="tl" id="tapelist"></div></div></div>
+ <div class="maplegend"><span class="bl"><i></i>belt stopped: nothing has gone this way lately</span><span class="bl"><i class="l1"></i>creeping: used in the last 24 hours, or trades are open</span><span class="bl"><i class="l2"></i>running: in use right now</span>
+  <span class="bl"><i class="pp"></i>a parcel is real work on its way: one idea, plan, order or log entry each, or a batch of prices</span><span>The bin beside a robot takes what that station turns down.</span></div>
+</div>
+<div><h2>Open positions (live) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click one for its chart, order book and order details</span></h2><div class="grid" id="pos" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"></div></div>
+<div class="card"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Today's goal</h2>
+ <span id="goaltxt" class="mut"></span><span style="margin-left:auto" class="mut own">Set daily goal $ <input id="goalin" type="number" min="1" step="50"> <button id="goalsave">Save</button> <span id="goalmsg" style="font-size:12px"></span></span></div>
+ <div style="position:relative"><div class="goal" id="goalbar"></div></div>
+ <div class="mut" style="font-size:12px">The goal is a scoreboard only. The desk never takes more risk to reach it. Left of zero runs down to the daily loss halt.</div></div>
+<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Account value (main desk vs strategy twins)</h2>
+ <span style="margin-left:auto" id="ranges"></span><button class="rb" id="eqreset" title="Reset zoom">&#8634;</button></div>
+ <div id="eqwrap" style="position:relative;cursor:crosshair;user-select:none"><div id="eqchart"></div><div id="eqtip" class="eqtip"></div></div>
+ <div id="legend" class="mut" style="font-size:12px"></div>
+ <div class="mut" style="font-size:11px">Scroll to zoom, drag to pan, hover for values, click a name to hide or show it.</div></div>
+<div class="own"><h2>Markets: top 10 crypto (last 24 h) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click any card for its chart and order book</span></h2><div class="mk" id="mkc"></div></div>
+<div class="own"><h2>Meme coins (paper only, never real money)</h2><div class="mk" id="mkm"></div></div>
+<div class="own"><h2>Markets: top 10 stocks (last 24 h of trading)</h2><div class="mk" id="mks"></div></div>
+<div class="card pubonly" hidden><h2>Markets</h2><div class="mut pubnote">Price charts, order books and live prices are not part of the public copy: the price data comes from data providers whose terms allow it for the desk owner's own use only. Everything else on this page is the desk's own record of what it did.</div></div>
+<div class="two">
+ <div class="card"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
+ <div style="display:grid;gap:14px;align-content:start">
+  <div class="card"><h2>Decision funnel (last 24 h)</h2><div id="funnel"></div></div>
+  <div class="card"><h2>Safeguards</h2><div id="safe"></div></div>
+  <div class="card"><h2>Strategy twins</h2><div id="twins"></div></div>
+ </div>
+</div>
+<div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Learning book: what really became of every signal</h2>
+ <span class="mut" id="learnwhen" style="font-size:12px"></span><span class="tag NOTE" style="margin-left:auto" title="Every figure in this box is an estimate: pretend fills at the price when the signal came, with the assumed costs.">ESTIMATES</span></div><div id="learn"></div></div>
+<div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Arbitrage watch: the price gap between exchanges, after fees</h2>
+ <span class="mut" id="gapwhen" style="font-size:12px"></span><span class="tag NOTE" style="margin-left:auto" title="Every figure in this box is an estimate. A gap shown here is not a trade that could have been made.">ESTIMATES</span></div><div id="gaps"></div></div>
+<div class="card"><h2>Results by day</h2><div id="days"></div></div>
+<div class="card"><h2>Wins &amp; losses</h2><div id="wl"></div><div id="fills" class="mut" style="font-size:12px;margin-top:8px"></div></div>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<script>window.DESK_PUBLIC={"api": "https://api.github.com/repos/ultrakingdoms2025/paper-desk-live/contents/snapshot.json?ref=live-data", "raw": "https://raw.githubusercontent.com/ultrakingdoms2025/paper-desk-live/live-data/snapshot.json", "every": 90};</script>
+<script>
+const $=id=>document.getElementById(id);
+const usd=(x,s)=>(s&&x>0?'+':'')+(x<0?'-':'')+'$'+Math.abs(x).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=x=>x>0?'up':x<0?'dn':'';
+const px=x=>x==null?'-':x>=100?x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):x>=1?x.toFixed(4):x>=1e-6?x.toPrecision(5):x.toFixed(10).replace(/0+$/,'');
+const px2=(x,c)=>x==null?'-':(c=='stock'||c=='metal')?x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):px(x);
+const num=x=>x==null?'-':Math.abs(x)>=1e9?(x/1e9).toFixed(2)+'B':Math.abs(x)>=1e6?(x/1e6).toFixed(2)+'M':Math.abs(x)>=1e4?(x/1e3).toFixed(1)+'k':Math.abs(x)>=100?x.toFixed(0):Math.abs(x)>=1?x.toFixed(2):x.toPrecision(3);
+const t=s=>new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const hm=s=>new Date(s).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=ts=>{if(!ts)return '';const s=Math.max(0,(Date.now()-new Date(ts))/1000);return s<90?Math.round(s)+' s ago':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+const dur=s=>s<90?Math.round(s)+' s':s<5400?Math.round(s/60)+' min':s<172800?(s/3600).toFixed(1)+' h':(s/86400).toFixed(1)+' days';
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PUB=window.DESK_PUBLIC||null;   // set only in the public copy on GitHub Pages
+let D=null;
+function tile(k,v,sub,c){return `<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="mut" style="font-size:12px">${sub||''}</div></div>`}
+function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-size:12px;margin-top:6px">The price chart is on the desk\'s own screen only.</div>';if(!b.length)return '<div class="mut">chart unavailable</div>';
+ const w=320,h=150,lv=[p.target,p.entry,p.stop,p.live].filter(v=>v!=null&&isFinite(v));
+ const lo=Math.min(...b.map(x=>x[3]),...lv),hi=Math.max(...b.map(x=>x[2]),...lv);
+ const Y=y=>h-8-(y-lo)/(hi-lo||1)*(h-16),bw=(w-50)/b.length;let s=`<svg viewBox="0 0 ${w} ${h}">`;
+ b.forEach((x,i)=>{const c=x[4]>=x[1]?'#3fb950':'#f85149',cx=i*bw+bw/2;s+=`<line x1="${cx}" x2="${cx}" y1="${Y(x[2])}" y2="${Y(x[3])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Math.min(Y(x[1]),Y(x[4]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(x[1])-Y(x[4])))}" fill="${c}"/>`});
+ const L=[[p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop'],[p.live,'#79c0ff','now']].filter(x=>x[0]!=null&&isFinite(x[0])).map(([v,c,l])=>({c,l,y:Y(v)})).sort((a,z)=>a.y-z.y);
+ const ly=L.map(o=>Math.max(9,o.y+3.5));for(let i=1;i<ly.length;i++)ly[i]=Math.max(ly[i],ly[i-1]+11);   // labels that would sit on top of each other are pushed apart
+ const n=ly.length;if(n&&ly[n-1]>h-3){ly[n-1]=h-3;for(let i=n-2;i>=0;i--)ly[i]=Math.min(ly[i],ly[i+1]-11)}
+ L.forEach((o,i)=>{s+=`<line x1="0" x2="${w-50}" y1="${o.y}" y2="${o.y}" stroke="${o.c}" stroke-dasharray="${o.l=='now'?'2 2':'5 3'}"/><line x1="${w-50}" x2="${w-45}" y1="${o.y}" y2="${ly[i]-3.5}" stroke="${o.c}"/><text x="${w-43}" y="${ly[i]}" fill="#c9d1d9" font-size="10">${o.l}</text>`});
+ return s+'</svg>'}
+const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],col=i=>i<8?cols[i]:'#c9d1d9',dash=i=>i<8?'':['7 4','2 3','10 3 2 3','1 4','14 3 2 3 2 3'][(i-8)%5],key=i=>i<8?'&#9644;':'&#9476;';let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null;
+ const R={'1H':3600e3,'1D':864e5,'1W':6048e5,'1M':2592e6,'ALL':0};
+ function full(){const ts=ser.flat().map(p=>p[0]);return ts.length?[Math.min(...ts),Math.max(...ts,Date.now())]:[Date.now()-864e5,Date.now()]}
+ function cur(){if(view)return view;const [a,b]=full();return range=='ALL'?[a,b]:[Math.max(a,b-R[range]),b]}
+ function draw(){const [t0,t1]=cur();const vis=ser.map((s,i)=>hidden[i]?[]:s.filter(p=>p[0]>=t0&&p[0]<=t1));let v=vis.flat().map(p=>p[1]);v.push(base);
+  let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo||1)*.08;lo-=pad;hi+=pad;const X=t=>(t-t0)/Math.max(1,t1-t0)*(W-PR),Y=y=>H-22-(y-lo)/(hi-lo)*(H-34);
+  let s=`<svg viewBox="0 0 ${W} ${H}" id="eqsvg">`;for(let i=0;i<=4;i++){const y=lo+(hi-lo)*i/4;s+=`<line x1="0" x2="${W-PR}" y1="${Y(y)}" y2="${Y(y)}" stroke="#21262d"/><text x="${W-PR+6}" y="${Y(y)+4}" fill="#8b949e" font-size="11">${usd(y)}</text>`}
+  for(let i=0;i<=5;i++){const t=t0+(t1-t0)*i/5;s+=`<text x="${Math.min(W-PR-40,X(t))}" y="${H-5}" fill="#8b949e" font-size="11">${new Date(t).toLocaleString([], (t1-t0)>2*864e5?{month:'short',day:'numeric'}:{hour:'2-digit',minute:'2-digit'})}</text>`}
+  s+=`<line x1="0" x2="${W-PR}" y1="${Y(base)}" y2="${Y(base)}" stroke="#8b949e" stroke-dasharray="4 4" opacity=".6"/>`;
+  vis.forEach((p,i)=>{if(p.length)s+=`<polyline fill="none" stroke="${col(i)}" stroke-width="${i?1.6:2.4}"${dash(i)?` stroke-dasharray="${dash(i)}"`:''} points="${p.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')}"/>`});
+  if(!vis.flat().length)s+=`<text x="20" y="40" fill="#8b949e">No data in this time range yet.</text>`;
+  if(hover!=null){const hx=X(hover);s+=`<line x1="${hx}" x2="${hx}" y1="0" y2="${H-20}" stroke="#8b949e" stroke-dasharray="3 3"/>`;let tip=`<b>${new Date(hover).toLocaleString()}</b>`;
+   vis.forEach((p,i)=>{if(!p.length)return;let best=p[0];p.forEach(q=>{if(Math.abs(q[0]-hover)<Math.abs(best[0]-hover))best=q});s+=`<circle cx="${X(best[0])}" cy="${Y(best[1])}" r="4" fill="${col(i)}" stroke="#161b22" stroke-width="2"/>`;
+    tip+=`<br><span style="color:${col(i)}">${key(i)}</span> <b>${usd(best[1])}</b> <span class="${cls(best[1]-base)}">(${usd(best[1]-base,1)})</span> <span class="mut">${esc(names[i])}</span>`});
+   const tp=$('eqtip');tp.innerHTML=tip;tp.style.display='block';tp.style.left=Math.min(hx/W*100,70)+'%';tp.style.top='8px'}else $('eqtip').style.display='none';
+  $('eqchart').innerHTML=s+'</svg>';
+  $('ranges').innerHTML=Object.keys(R).map(k=>`<button class="rb ${!view&&range==k?'on':''}" data-range="${k}">${k}</button>`).join('');
+  $('legend').innerHTML=names.map((n,i)=>`<span class="lg ${hidden[i]?'off':''}" data-lg="${i}"><span style="color:${col(i)}">${key(i)}</span> ${esc(n)}</span>`).join('')}
+ const el=()=>$('eqwrap');const tAt=e=>{const r=el().getBoundingClientRect(),[t0,t1]=cur();return t0+(t1-t0)*Math.min(1,(e.clientX-r.left)/(r.width*(W-PR)/W))};
+ setTimeout(()=>{const w=el();w.addEventListener('wheel',e=>{e.preventDefault();const [t0,t1]=cur(),c=tAt(e),f=e.deltaY>0?1.25:0.8;view=[c-(c-t0)*f,c+(t1-c)*f];draw()},{passive:false});
+  w.addEventListener('mousedown',e=>{drag={x:e.clientX,v:cur()}});window.addEventListener('mouseup',()=>drag=null);
+  w.addEventListener('mousemove',e=>{if(drag){const r=el().getBoundingClientRect(),dt=(drag.v[1]-drag.v[0])*(e.clientX-drag.x)/(r.width*(W-PR)/W);view=[drag.v[0]-dt,drag.v[1]-dt];hover=null}else hover=tAt(e);draw()});
+  w.addEventListener('mouseleave',()=>{hover=null;draw()});
+  $('ranges').addEventListener('click',e=>{const k=e.target.dataset.range;if(k){range=k;view=null;draw()}});
+  $('legend').addEventListener('click',e=>{const g=e.target.closest('[data-lg]');if(g){hidden[g.dataset.lg]=!hidden[g.dataset.lg];draw()}});
+  $('eqreset').addEventListener('click',()=>{view=null;range='ALL';draw()})},0);
+ return {update(n,s,b){names=n;ser=s.map(x=>x.map(p=>[+new Date(p[0]),p[1]]));base=b;draw()}}})();
+function feedRow(e){if(e.kind=='decision'){const tr=e.outcome=='TRADE';const last=e.verdicts[e.verdicts.length-1];
+  return `<div class="row"><span class="tag ${tr?'TRADE':'NO'}">${tr?'TRADE':'NO TRADE'}</span><a class="as" data-asset="${esc(e.asset)}">${esc(e.asset)}</a> <b>${esc(e.side)}</b> <span class="mut">${t(e.ts)}</span><div class="verd">${esc(e.trigger)}</div><div class="verd">${tr?'All agents agreed.':'Stopped by '+esc(last.agent)+': '+esc(last.why)}</div></div>`}
+ const tg=e.kind=='exit'?'EXIT':e.kind=='alert'?'ALERT':'NOTE';return `<div class="row"><span class="tag ${tg}">${esc(e.kind.toUpperCase())}</span>${e.pnl!=null?`<b class="${cls(e.pnl)}">${usd(e.pnl,1)}</b> `:''}<span class="mut">${t(e.ts)}</span><div class="verd">${esc(e.text)}</div></div>`}
+function safeTable(d){const cushion=d.halt_pct+d.day_pnl_pct,rc=d.recon||{},R=d.recovery||{},L=R.last,P=R.pending||[],O=R.off24||{n:0,seconds:0};return `<table><tr><td>Daily loss halt</td><td>${cushion.toFixed(2)}% cushion left</td></tr><tr><td>Books check vs Alpaca</td><td>${esc(rc.status||'n/a')} ${esc(rc.why||'')}</td></tr>
+  <tr><td>Desk heartbeat</td><td>${d.heartbeat_s==null?'n/a':Math.round(d.heartbeat_s)+' s ago'}</td></tr>
+  <tr><td>Restart check</td><td>${L?`<b>${esc(L.status)}</b> <span class="mut">${t(L.ts)}</span><div class="mut" style="font-size:12px;margin-top:3px">${esc(L.text)}</div>`:'none yet (it runs every time the desk starts)'}</td></tr>
+  <tr><td>Orders waiting for Alpaca's answer</td><td>${P.length?P.map(j=>esc(j.asset)+' ('+(j.purpose=='open'?'opening':'closing')+' order, sent '+t(j.at)+')').join('<br>'):'none'}</td></tr>
+  <tr><td>Backup copy of the books</td><td>${R.backup_age==null?'not written yet':'saved '+dur(R.backup_age)+' ago'}</td></tr>
+  <tr><td>Time the desk was off (last 24 h)</td><td>${O.n?dur(O.seconds)+' in '+O.n+' stretch'+(O.n>1?'es':''):'none'}</td></tr>
+  <tr><td>Next big news (no trades near it)</td><td>${d.upcoming.map(u=>esc(u.name)+' '+esc(u.at)).join('<br>')||'none listed'}</td></tr>
+  <tr><td>Earnings blackout</td><td>${d.earnings.map(e=>esc(e[0])+' '+esc(e[1].slice(5))).join(', ')||'none soon'}</td></tr></table>`}
+function twinTable(d){return '<table><tr><th>Twin</th><th>Value</th><th>Trades</th><th>Win</th></tr>'+d.twins.map(x=>{const s=x.stats;return `<tr><td title="${esc(x.about)}">${esc(x.label)}${x.in_use?' <span class="tg" style="background:#1d2d4a;color:#58a6ff;margin-left:2px">IN USE ON THE DESK</span>':''}</td><td class="${s?cls(s.pnl):''}">${s?usd(s.equity):'starting'}</td><td>${s?s.trades:'-'}</td><td>${s&&s.win_rate!=null?Math.round(s.win_rate)+'%':'-'}</td></tr>`}).join('')+'</table>'}
+function planTable(d){const P=d.plan||[];if(!P.length)return '<div class="mut">Not available yet.</div>';
+ return '<table><tr><th>Market</th><th>Method</th><th>Bars</th><th title="Betting on a fall">Shorts</th><th>Last look</th><th>Next look</th></tr>'+P.map(r=>`<tr><td>${esc(r.name)} <span class="mut">(${r.markets})</span></td><td>${r.on?esc(r.method)+(r.auto?' <span class="mut">(auto)</span>':''):r.hold?'<span class="tag ALERT" title="The learning brake has stopped new trades here on the main desk: the method auto uses in this market is clearly losing on real signals. The practice accounts still trade it with pretend money.">&#10007; ON HOLD</span><span class="mut">by the learning brake</span>':r.none?'<span class="mut" title="The main desk does not trade this market: its method is set to none. The practice accounts still trade it with pretend money.">practice accounts only</span>'+(r.auto?' <span class="mut">(auto)</span>':''):'<span class="mut">switched off</span>'}</td><td>${r.on?esc(r.bars):'-'}</td><td>${r.on?(r.shorts?'allowed':'off'):'-'}</td><td style="white-space:nowrap">${r.last?ago(r.last):'-'}</td><td style="white-space:nowrap">${r.next?t(r.next):'-'}</td></tr>`).join('')+'</table>'}
+/* ---------- learning book ---------- */
+const VW={early:'too early to say',good:'clearly ahead so far',bad:'clearly losing so far',unclear:'no clear edge either way so far'};
+const rr=x=>x==null?'n/a':(x>0?'+':'')+(+x).toFixed(2)+' R';
+function learnWhen(d){const L=d.learning||{};if(!L.on||!L.at)return '';
+ return 'figures worked out '+ago(L.at)+(L.reviewed?' · last daily review '+t(L.reviewed):'')}
+function learnMark(r,span){if(!r.n||r.avg_r==null)return '';
+ const Wd=150,H=18,X=v=>(Wd/2+Math.max(-1,Math.min(1,v/span))*(Wd/2-6)).toFixed(1),early=r.verdict=='early',has=r.se!=null;
+ const tip='Average '+rr(r.avg_r)+' a signal over '+r.n+' finished signal'+(r.n==1?'':'s')+(has?'. It most likely lies between '+rr(r.lo)+' and '+rr(r.hi)+' (two margins of error).':'. Too few different days yet to say how sure that is.')+(early?' Too early to judge.':'');
+ return `<svg viewBox="0 0 ${Wd} ${H}" style="width:${Wd}px;height:${H}px" role="img" aria-label="${esc(tip)}"><title>${esc(tip)}</title><rect width="${Wd}" height="${H}" fill="transparent"/>
+  <line x1="${Wd/2}" y1="1" x2="${Wd/2}" y2="${H-1}" stroke="#6e7681" stroke-width="1"/>
+  ${has?`<line x1="${X(r.lo)}" y1="${H/2}" x2="${X(r.hi)}" y2="${H/2}" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" opacity="${early?.75:.6}"${early?' stroke-dasharray="1 5"':''}/>`:''}
+  <circle cx="${X(r.avg_r)}" cy="${H/2}" r="${early?3.5:4}" fill="${early?'#161b22':'#58a6ff'}" stroke="${early?'#58a6ff':'#161b22'}" stroke-width="${early?1.5:2}"/></svg>`}
+function learnHtml(d){const L=d.learning;if(!L)return '<div class="mut">Not available yet.</div>';
+ if(!L.on)return '<div class="mut" style="margin-top:8px">The learning book is switched off in Settings ([learning], learning_book). Nothing is being written down, and its brake holds nothing.</div>';
+ const B=L.brake||{},H=Object.values(B.holds||{}),Wn=Object.values(B.warned||{}),rev=B.review_at||'6:10 PM New York time',F=L.findings||[];
+ let s='<div class="lb-st">';
+ s+=`<div>${esc(F[0]||'The desk has not saved the first figures yet. They appear within a few minutes of the desk loop starting.')}</div>`;
+ if(B.on===false)s+='<div><span class="tag NO">BRAKE OFF</span>The learning brake is switched off in Settings, so it never puts a market on hold. The book still records every signal.</div>';
+ else if(!H.length&&!Wn.length)s+=`<div><span class="tag TRADE">&#10003; BRAKE READY</span>Nothing is on hold. Once a day (about ${esc(rev)}) the brake looks at the method that auto uses in each market. It only acts when that method is clearly losing on at least ${L.min_signals} real signals, and it warns you a day ahead.</div>`;
+ H.forEach(h=>{s+=`<div><span class="tag ALERT">&#10007; ON HOLD</span>The main desk has stopped opening new trades in <b>${esc(h.market)}</b> since ${t(h.since)}. ${esc(h.label)} is clearly losing there on real signals: ${h.n} recent ones averaged ${rr(h.avg_r)} each. Trades already open are still looked after, and the practice accounts carry on. The hold is let go when the results recover. To lift it now, open Settings and set learning_brake = off, or choose a method for ${esc(h.market)} by name.</div>`});
+ Wn.forEach(w=>{s+=`<div><span class="tag NOTE">! WARNING</span>${esc(w.label)} is clearly losing in <b>${esc(w.market)}</b> on real signals: ${w.n} recent ones averaged ${rr(w.avg_r)} each. Unless that changes, the main desk stops opening new trades there at the next daily review (about ${esc(rev)}). To prevent it, open Settings and set learning_brake = off, or choose a method for ${esc(w.market)} by name.</div>`});
+ s+='</div>';
+ const ORD=['crypto','stock','metal','forex'],all=L.scorebook||[],mine=r=>r.main||r.hold?1:0;
+ const rows=all.filter(r=>r.n||r.open||r.main||r.hold).sort((a,b)=>ORD.indexOf(a.class)-ORD.indexOf(b.class)||mine(b)-mine(a)||(b.n||0)-(a.n||0)||(b.open||0)-(a.open||0));
+ if(rows.length){const got=rows.filter(r=>r.n&&r.avg_r!=null),judged=got.filter(r=>r.verdict!='early'&&r.se!=null);
+  const m=Math.max(0,...got.map(r=>Math.abs(r.avg_r)),...judged.map(r=>Math.max(Math.abs(r.lo),Math.abs(r.hi))));
+  const span=Math.min(3,Math.max(.5,Math.ceil(m*2-1e-9)/2)),rest=all.length-rows.length;
+  s+=`<div class="lb-h">Real signals so far, by method and market</div><div class="lb-w"><table class="lb-t"><tr><th>Method</th><th>Market</th><th class="n">Finished</th><th class="n">Winners</th><th class="n">Average a signal</th><th>${got.length?`<div class="lb-ax"><span>-${span} R</span><span>0</span><span>+${span} R</span></div>`:''}</th><th>Reading so far</th><th title="What the history test said about the same method in the same market: the average result a signal, in the first half and then the second half of the saved price history. Estimates.">History test said</th></tr>`
+   +rows.map(r=>{const h=r.history,hf=h&&h.first&&h.first.avg_r!=null,hs=h&&h.second&&h.second.avg_r!=null;
+    const hist=hf||hs?`<span title="History test on ${esc(h.bars||'')} bars, ${esc(h.from||'')} to ${esc(h.to||'')}: first half ${h.first.n??'?'} signals averaging ${rr(h.first.avg_r)}, second half ${(h.second||{}).n??'?'} signals averaging ${rr((h.second||{}).avg_r)}.${h.shared?' Gold and silver were tested as part of the stock group, not on their own, so this is the whole group\'s figure.':''} Estimates.">${rr(h.first.avg_r)} then ${rr((h.second||{}).avg_r)}${h.shared?' <span class="mut">(with stocks)</span>':''}</span>`:'<span class="mut" title="This method has not been run through the history test in this market.">not tested</span>';
+    const tag=r.hold?' <span class="tag ALERT">&#10007; ON HOLD</span>':r.main?' <span class="tg" style="background:#1d2d4a;color:#58a6ff">MAIN DESK</span>':'';
+    const vd=!r.n?'<span class="mut">no finished signals yet</span>':r.verdict=='good'?'<span class="tag TRADE">&#10003; CLEARLY AHEAD</span><span class="mut">so far</span>':r.verdict=='bad'?'<span class="tag ALERT">&#10007; CLEARLY LOSING</span><span class="mut">so far</span>':`<span class="mut">${esc(VW[r.verdict]||r.verdict)}</span>`;
+    return `<tr><td>${esc(r.label)}${tag}</td><td>${esc(r.market)}</td><td class="n">${r.n||0}${r.open?` <span class="mut" title="Signals of this method still being followed to their result">+${r.open} open</span>`:''}</td><td class="n">${r.n?Math.round(r.win_rate)+'%':'-'}</td><td class="n">${r.n?rr(r.avg_r):'-'}</td><td class="m">${learnMark(r,span)}</td><td class="w">${vd}</td><td class="w">${hist}</td></tr>`}).join('')+'</table></div>'
+   +`<div class="note">R is the result of a signal as a multiple of what it put at risk: +1 R wins what was risked, -1 R loses it. ${got.length?'The dot is the average so far and the bar is the range it most likely lies in; a hollow dot means too few signals to judge. Left of the middle line loses, right of it gains. ':''}A method is only called clearly ahead or clearly losing after at least ${L.min_signals} finished signals that closed on at least ${L.min_days} different days.${rest>0?' '+rest+' more method and market pairs have no signals yet.':''}</div>`}
+ const C=L.checks||[];
+ if(C.length)s+=`<div class="lb-h">What the signals each safety check stopped went on to do</div><div class="lb-w"><table class="lb-t"><tr><th>Safety check</th><th>Applied by</th><th class="n">Signals stopped</th><th class="n">They went on to average</th><th class="n" title="What the signals the same methods let through in the same markets averaged">Signals let through averaged</th><th>Reading so far</th></tr>`
+  +C.map(c=>`<tr><td>${esc(c.label)}</td><td class="mut">${esc(c.agent)}</td><td class="n">${c.n}</td><td class="n">${rr(c.avg_r)}</td><td class="n">${c.passed_avg_r==null?'-':rr(c.passed_avg_r)}</td><td>${c.verdict=='bad'?'<span class="tag TRADE">&#10003; EARNING ITS KEEP</span>':c.verdict=='good'?'<span class="tag NOTE">! MAY BE TOO STRICT</span>':''}<span class="mut">${esc(c.verdict=='bad'||c.verdict=='good'?c.means.split(': ').pop():c.means)}</span></td></tr>`).join('')+'</table></div>'
+  +'<div class="note">A check earns its keep when the signals it stopped went on to lose. Each stopped signal is followed with pretend money exactly like the ones let through.</div>';
+ const N=L.notes||{},NR=N.rows||[],NC=N.collecting||[];
+ if(NR.length||NC.length){s+='<div class="lb-h">Market conditions written down with each signal</div>';
+  if(NR.length)s+='<div class="lb-w"><table class="lb-t"><tr><th>Method</th><th>Market</th><th>Reading at the moment of the signal</th><th class="n">Lower half</th><th class="n">Upper half</th><th>So far</th></tr>'
+   +NR.map(r=>r.splits.map(p=>{const side=(lab,x)=>`<span class="mut">${esc(lab)}:</span> ${x.n} signals, ${rr(x.avg_r)}`;
+    return `<tr><td>${esc(r.label)}</td><td>${esc(r.market)}</td><td class="w" title="${p.flag?'A yes-or-no reading.':'The lower half reads '+(p.edge=='hi'?'below ':'up to ')+p.cut+', the upper half '+(p.edge=='hi'?'from '+p.cut+' up':'above it')+'.'}">${esc(p.what)}</td><td class="n">${side(p.lo_label,p.lo)}</td><td class="n">${side(p.hi_label,p.hi)}</td><td class="w">${p.clear?`<span class="tag NOTE">! A LEAD</span><span class="mut">clearly better when ${esc(p.better)}; test it on history before it becomes a rule</span>`:'<span class="mut">no clear difference so far</span>'}</td></tr>`}).join('')).join('')+'</table></div>';
+  if(NC.length)s+=`<div class="mut" style="margin-top:6px">Still collecting: ${NC.slice(0,10).map(c=>`${esc(c.label)} in ${esc(c.market)} (${c.noted} of ${c.need} finished signals with notes)`).join('; ')}${NC.length>10?'; and '+(NC.length-10)+' more':''}.</div>`;
+  s+=`<div class="note">${esc(N.note||'')}</div>`}
+ else s+=`<div class="lb-h">Market conditions written down with each signal</div><div class="mut">Collecting. From now on every signal is written down with plain readings of the market at that moment (how straight or choppy the price had moved, how much it was swinging, volume, how many signals pointed the same way, the wider market). A comparison appears once a method has at least ${L.min_signals} finished signals on each side of a reading. The notes change no trade.</div>`;
+ const O=L.open_list||[];
+ if(O.length)s+=`<div class="lb-h">Being followed right now (${L.following||O.length})</div><div class="chips" style="margin:4px 0 0">`+O.slice(0,36).map(o=>`<span class="chip go" data-asset="${esc(o.asset)}" title="${esc(o.label)} signal of ${t(o.at)}: ${o.kind=='pass'?'the agents let it through':'stopped by the '+esc(o.by||'agents')+(o.why&&o.why.length?' ('+esc(o.why.join('; '))+')':'')}. Followed with pretend money to its result.${PUB?'':' Click for the chart.'}">${esc(o.asset)} ${o.side=='SHORT'?'short':'long'}<b>${o.kind=='pass'?'let through':'stopped'}</b></span>`).join('')+(O.length>36?`<span class="chip">and ${O.length-36} more</span>`:'')+'</div>';
+ if(F.length>1)s+='<div class="lb-h">What it has found</div><ul class="lb-l">'+F.slice(1).map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
+ const R=L.recommendations||[];
+ if(R.length)s+='<div class="lb-h">Suggestions (nothing changes unless you change it)</div><ul class="lb-l">'+R.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
+ return s+`<div class="note">${esc(L.note||'')} The learning book places no trades and cannot change your limits. Switch it or its brake off under [learning] in Settings.</div>`}
+/* ---------- arbitrage watch ---------- */
+const pc=x=>x==null?'n/a':(x>0?'+':'')+(+x).toFixed(Math.abs(x)<0.0995?3:2)+'%';
+const money0=x=>'$'+Math.round(x||0).toLocaleString();
+let GAPG=null;
+function gapWhen(d){const G=d.gaps||{};if(!G.on||!G.ready||!G.at)return '';return 'checked '+ago(G.at)+' · one check every '+G.every+' min'}
+function gapRoute(x){return x?`${esc(x.coin)}: bought on ${esc(x.buy)}, sold on ${esc(x.sell)}`:''}
+function gapChart(G){const S=G.series||[],pts=S.filter(r=>r[1]!=null);
+ if(pts.length<2){GAPG=null;return '<div class="mut" style="font-size:12px;margin:8px 0">The chart starts once two checks have priced a round trip.</div>'}
+ const W=1000,H=200,PL=4,PR=96,PT=12,PB=24,t0=S[0][0],t1=S[S.length-1][0];
+ let lo=Math.min(0,...pts.map(r=>r[1])),hi=Math.max(0,...pts.map(r=>r[1]));const pad=(hi-lo||.1)*.14;lo-=pad;hi+=pad;
+ const X=t=>PL+(t-t0)/Math.max(1,t1-t0)*(W-PL-PR),Y=v=>PT+(hi-v)/(hi-lo)*(H-PT-PB),y0=Y(0);
+ const worst=Math.min(...pts.map(r=>r[1])),top=Math.max(...pts.map(r=>r[1])),paid=pts.filter(r=>r[1]>0).length;
+ const label=`Best result after fees of a ${money0(G.size)} round trip at each of the last ${pts.length} checks: between ${pc(worst)} and ${pc(top)}. ${paid?paid+' of them above zero.':'None above zero.'}`;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>`;
+ const step=[.01,.02,.05,.1,.2,.5,1,2,5,10].find(x=>(hi-lo)/x<=6)||20;
+ for(let k=Math.ceil(lo/step);k*step<=hi;k++){const v=k*step,y=Y(v);if(!k||Math.abs(y-y0)<13)continue;s+=`<line x1="${PL}" x2="${W-PR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#21262d"/><text class="gp-ax" x="${W-PR+8}" y="${(y+4).toFixed(1)}">${(v>0?'+':'')+v.toFixed(step<.1?2:step<1?1:0)}%</text>`}
+ s+=`<line x1="${PL}" x2="${W-PR}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="#8b949e"/><text x="${W-PR+8}" y="${(y0+4).toFixed(1)}" fill="#e6edf3" font-size="11">0% &middot; break-even</text>`;
+ const span=t1-t0,fmt=span>2*86400?{month:'short',day:'numeric'}:{hour:'2-digit',minute:'2-digit'};
+ for(let i=0;i<=4;i++){const tt=t0+span*i/4;s+=`<text class="gp-ax" x="${X(tt).toFixed(1)}" y="${H-6}" text-anchor="${i==0?'start':i==4?'end':'middle'}">${new Date(tt*1000).toLocaleString([],fmt)}</text>`}
+ let seg=[];const flush=()=>{if(seg.length>1)s+=`<polyline fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${seg.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`;
+  else if(seg.length==1)s+=`<circle cx="${seg[0][0].toFixed(1)}" cy="${seg[0][1].toFixed(1)}" r="2.5" fill="#338ced"/>`;seg=[]};
+ S.forEach(r=>{if(r[1]==null)flush();else seg.push([X(r[0]),Y(r[1])])});flush();
+ pts.filter(r=>r[1]>0).forEach(r=>{s+=`<circle cx="${X(r[0]).toFixed(1)}" cy="${Y(r[1]).toFixed(1)}" r="5" fill="#3fb950" stroke="#161b22" stroke-width="2"/>`});
+ s+=`<line id="gapx" x1="0" x2="0" y1="${PT}" y2="${H-PB}" stroke="#8b949e" stroke-dasharray="3 3" style="display:none"/><circle id="gapdot" r="4.5" fill="#338ced" stroke="#161b22" stroke-width="2" style="display:none"/></svg>`;
+ GAPG={W,H,X,Y,pts};
+ return `<div id="gapwrap" style="position:relative;cursor:crosshair">${s}<div id="gaptip" class="ctip"></div></div>`}
+function gapHover(e){const w=$('gapwrap');if(!w||!GAPG)return;const g=GAPG,b=w.querySelector('svg').getBoundingClientRect(),mx=(e.clientX-b.left)/b.width*g.W;
+ let best=null,bd=1e9;g.pts.forEach(r=>{const dx=Math.abs(g.X(r[0])-mx);if(dx<bd){bd=dx;best=r}});if(!best)return;
+ const x=g.X(best[0]),y=g.Y(best[1]),ln=$('gapx'),dot=$('gapdot'),tip=$('gaptip');
+ ln.setAttribute('x1',x);ln.setAttribute('x2',x);ln.style.display='';dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.style.display='';
+ tip.innerHTML=`<b>${t(best[0]*1000)}</b><br>Best ${money0((D.gaps||{}).size)} round trip: <b>${pc(best[1])}</b> after fees<br>${esc(best[2])}: bought on ${esc(best[3])}, sold on ${esc(best[4])}`+(best[5]!=null?`<br><span class="mut">First glance (best offers alone): ${pc(best[5])}</span>`:'');
+ tip.style.display='block';const px=x/g.W*b.width,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(b.width-tw,px+(px>b.width*.6?-tw-12:12)))+'px';tip.style.top='6px'}
+function gapLeave(){['gapx','gapdot','gaptip'].forEach(i=>{const el=$(i);if(el)el.style.display='none'})}
+function gapsHtml(d){const G=d.gaps;if(!G)return '<div class="mut">Not available yet.</div>';
+ if(!G.on)return '<div class="mut" style="margin-top:8px">The arbitrage watch is switched off in Settings ([arbitrage], gap_watch). Nothing is being measured.</div>';
+ if(!G.ready)return `<div class="mut" style="margin-top:8px">No check yet. The first one comes within about ${G.every||5} minutes of the desk loop starting. The watch compares what the same coin costs on Coinbase, Kraken, Crypto.com, Binance.US and Alpaca, and works out what would be left of the gap after both exchanges' fees. It only measures: it places no trades.</div>`;
+ const Dp=G.deep||{},F=G.first||{},size=money0(G.size),V=G.venues||[],up=V.filter(v=>v.ok).length;
+ let s='<div class="lb-st">';
+ if(G.stale)s+=`<div><span class="tag ALERT">&#10007; NOT REPORTING</span>The last check was ${t(G.at)}. The watch runs inside the desk loop, so it stops when the desk is switched off.</div>`;
+ const n=G.checks||0,many=`${n.toLocaleString()} check${n==1?'':'s'} since ${t(G.since)}`;
+ if(Dp.above)s+=`<div><span class="tag NOTE">! WORTH A LOOK</span>In ${Dp.above.toLocaleString()} of ${many}, a ${size} round trip would have paid after fees. Latest: <b>${pc((Dp.last_above||{}).net)}</b> (${gapRoute(Dp.last_above)}, ${t((Dp.last_above||{}).at)}). That is a measurement, not a trade that was possible: see the note below.</div>`;
+ else s+=`<div><span class="tag NO">NOTHING PAID</span>In ${many}, no price gap between the exchanges would have paid after fees on a ${size} round trip.</div>`;
+ if(Dp.best)s+=`<div>The best result so far is <b>${pc(Dp.best.net)}</b> after fees (${gapRoute(Dp.best)}, ${t(Dp.best.at)}).${Dp.best.net<0?' Below zero is a loss: the two fees were bigger than the gap.':''}</div>`;
+ if(F.above)s+=`<div>At first glance, from the best offers alone, a gap looked like paying in ${F.above.toLocaleString()} check${F.above==1?'':'s'}. Pricing the full ${size} through the offers that were really waiting confirmed ${F.confirmed||0} of the ${F.checked||0} it could price. The best offer is often only good for a few dollars.</div>`;
+ else if(F.best)s+=`<div class="mut">Even at first glance, from the best offers alone, nothing has paid. Closest: ${pc(F.best.net)} (${gapRoute(F.best)}).</div>`;
+ if(G.restarted)s+=`<div class="mut">The count began again on ${t(G.since)} because ${esc(G.restarted)}.</div>`;
+ s+='</div>';
+ s+=`<div class="lb-h">Best result of a ${size} round trip at each check, after fees</div>`+gapChart(G);
+ const P=G.pairs||[];
+ if(P.length)s+=`<div class="lb-h">By pair of exchanges</div><div class="lb-w"><table class="gp-t"><tr><th>Exchanges</th><th class="n" title="What the two exchanges charge together for an immediate buy on one and an immediate sell on the other, at the standard fee for the lowest trading volume. Set under [arbitrage] in Settings.">Fees, both trades</th><th class="n" title="The middle result of the Bitcoin round trips priced over the last day of checks, in the better direction, after fees. Bitcoin is the most heavily traded coin on every exchange.">Usual Bitcoin round trip of ${size}</th><th title="The best result of any round trip priced between these two exchanges since the count began, after fees.">Best so far, any coin</th><th class="n" title="Checks in which a round trip between these two exchanges would have paid after fees.">Would have paid</th></tr>`
+  +P.map(p=>`<tr><td>${esc(p.a)} and ${esc(p.b)}</td><td class="n">${(+p.fees).toFixed(2)}%</td><td class="n">${p.usual==null?`<span class="mut" title="The offers read from one of the two order books were not enough for ${size}.">too few offers</span>`:pc(p.usual)}</td><td class="w">${p.best?`${pc(p.best.net)} <span class="mut">${esc(p.best.coin)}, ${t(p.best.at)}</span>`:'<span class="mut">n/a</span>'}</td><td class="n">${p.above?p.above.toLocaleString()+' of '+p.n.toLocaleString():'never'}</td></tr>`).join('')+'</table></div>';
+ const L=G.looks||[];
+ if(L.length)s+=`<div class="lb-h">Latest closer looks</div><div class="lb-w"><table class="gp-t"><tr><th>When</th><th>Coin</th><th>Bought on</th><th>Sold on</th><th class="n" title="The gap after fees from the best offers alone.">First glance</th><th class="n">For ${size}, after fees</th></tr>`
+  +L.map(x=>`<tr><td class="w">${t(x.at)}</td><td>${esc(x.coin)}</td><td>${esc(x.buy)}</td><td>${esc(x.sell)}</td><td class="n">${pc(x.first)}</td><td class="n">${x.net!=null?pc(x.net):x.thin?`<span class="mut">too few offers to ${x.thin=='buy'?'buy':'sell'} (${money0(x.covered)} of ${size})</span>`:`<span class="mut">could not be read</span>`}</td></tr>`).join('')+'</table></div>';
+ s+=`<div class="lb-h">Exchanges at the latest check</div><div class="gp-c">`+V.map(v=>`<span class="chip" title="${esc(v.ok?v.label+' quoted '+v.n+' of the '+G.coins+' coins in dollars. Fee for an immediate trade: '+(+v.fee).toFixed(2)+'%.'+(v.book_err?' Its Bitcoin order book could not be read: '+v.book_err+'.':''):v.label+' did not answer: '+(v.err||'no reason given')+'.')}">${esc(v.label)}<b class="${v.ok?'':'dn'}">${v.ok?'&#10003; '+v.n+' coins':'&#10007; no answer'}</b></span>`).join('')+'</div>'
+  +V.filter(v=>!v.ok).map(v=>`<div class="mut" style="font-size:12px;margin-top:5px">${esc(v.label)} did not answer at the latest check: ${esc(v.err||'no reason given')}.${v.last_ok?' It last answered '+t(v.last_ok)+'.':''}</div>`).join('');
+ return s+`<div class="note">How to read this: every ${G.every} minutes the watch reads the prices of ${G.coins} coins on ${V.length} exchanges. A round trip means buying ${size} of a coin on one exchange and selling it at once on the other, at the offers that were really waiting, and paying both fees. ESTIMATES: a result above zero is not a trade that could have been made. The money would already have to be waiting on both exchanges, prices move while an order is on its way, and moving coins or dollars between exchanges afterwards costs time and fees that are not counted here. The watch only measures and places no trades. Its fees, trade size and switch are under [arbitrage] in Settings.${up<V.length?' An exchange that does not answer is simply left out of that check.':''}</div>`}
+function setWarn(d){const sw=$('setwarn'),S=d.settings||{},se=S.errors||[];if(PUB||!se.length){sw.style.display='none';return}
+ sw.style.display='block';sw.textContent='The settings file has a mistake, so nothing in it was applied. The desk is still using the '+(S.source=='last good'?'last good settings':'built-in values')+'. '+se[0]+(se.length>1?' (and '+(se.length-1)+' more.)':'')+' Click here to fix it.'}
+function dayTable(d){const r=d.days||[];if(!r.length)return '<div class="mut">No trade has closed yet.</div>';
+ return '<table><tr><th>Day (New York time)</th><th>Trades closed</th><th>Won</th><th>Result after costs</th><th>Costs</th></tr>'+r.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.trades}</td><td>${x.wins}</td><td class="${cls(x.pnl)}">${usd(x.pnl,1)}</td><td class="mut">${usd(x.fees)}</td></tr>`).join('')
+  +'</table><div class="mut" style="font-size:11px;margin-top:6px">Main desk only, by the day a trade closed. A trade that closed in pieces counts once. Results of simulated trades are estimates.</div>'}
+function posCard(p){return `<div class="card" data-asset="${esc(p.asset)}"><div style="display:flex;justify-content:space-between"><b>${esc(p.asset)} <span class="mut">${esc(p.side)}</span></b><b class="${cls(p.open_pnl)}">${usd(p.open_pnl,1)}</b></div>
+  <div class="mut" style="font-size:12px">${num(+p.qty)} @ ${px2(p.entry,p.class)}${PUB?'':' &middot; now '+px2(p.live,p.class)} &middot; stop ${px2(p.stop,p.class)} &middot; target ${px2(p.target,p.class)} &middot; ${esc(p.mode)}</div>${p.stop_at?`<div class="mut" style="font-size:11px">Stop kept: ${esc(p.stop_at)}</div>`:''}${candles(p)}<div class="mut" style="font-size:11px;margin-top:4px">${p.bars.length?esc(p.bars_label||'')+' bars &middot; ':''}${PUB?'Click for what the public copy shows about it':'Click for the order book and full order details'} &rarr;</div></div>`}
+function render(d){
+ const alive=d.heartbeat_s!=null&&d.heartbeat_s<300;$('status').className='pill '+(d.paused||!alive?'bad':'ok');
+ $('status').textContent=d.paused?'PAUSED: '+d.paused:alive?'RUNNING':'DESK NOT RUNNING ('+(d.heartbeat_s==null?'no heartbeat':Math.round(d.heartbeat_s/60)+' min since last check')+')';
+ $('clock').textContent=new Date(d.now).toLocaleTimeString();
+ $('tiles').innerHTML=tile('Account value',usd(d.equity),'started '+usd(d.start))+tile('Total P&L',usd(d.total_pnl,1),(d.total_pnl/d.start*100).toFixed(2)+'%',cls(d.total_pnl))
+  +tile('Today',usd(d.day_pnl,1),d.day_pnl_pct.toFixed(2)+'% (halt at -'+d.halt_pct+'%)',cls(d.day_pnl))+tile('Open P&L',usd(d.open_pnl,1),d.positions.length+' of '+d.max_positions+' positions',cls(d.open_pnl))
+  +tile('Cash',usd(d.cash),'not invested')+tile('Wins / losses',d.wins+' / '+d.losses,d.wins+d.losses?Math.round(d.wins/(d.wins+d.losses)*100)+'% win rate':'no closed trades yet')
+  +tile('Paper days',d.paper_days+' / 30','before live can be discussed');
+ EQ.update(['Main desk',...d.twins.map(x=>x.label)],[d.curve,...d.twins.map(x=>x.curve)],d.start);
+ $('pos').innerHTML=d.positions.length?d.positions.map(posCard).join(''):'<div class="card mut">No open positions right now. The desk is watching for setups.</div>';
+ $('feed').innerHTML=d.feed.slice(0,120).map(feedRow).join('')||'<div class="mut">Nothing yet.</div>';
+ const fm=Math.max(1,...Object.values(d.funnel));$('funnel').innerHTML=Object.entries(d.funnel).map(([k,v])=>`<div class="fl"><span>${esc(k)}</span><div class="bar" style="width:${v/fm*100}%"></div><b>${v}</b></div>`).join('')
+  +(Object.keys(d.killers).length?'<div class="mut" style="font-size:12px;margin-top:6px">Stopped by: '+Object.entries(d.killers).map(([k,v])=>esc(k)+' '+v).join(', ')+'</div>':'');
+ $('safe').innerHTML=safeTable(d);$('twins').innerHTML=twinTable(d);
+ const lh=learnHtml(d);if($('learn').dataset.h!==lh){$('learn').dataset.h=lh;$('learn').innerHTML=lh}$('learnwhen').textContent=learnWhen(d);
+ const gh=gapsHtml(d);if($('gaps').dataset.h!==gh){$('gaps').dataset.h=gh;$('gaps').innerHTML=gh}$('gapwhen').textContent=gapWhen(d);
+ $('days').innerHTML=dayTable(d);$('fills').textContent=d.fill_line||'';
+ $('wl').innerHTML=d.closed.length?'<table><tr><th>Closed</th><th>Asset</th><th>Side</th><th>Why</th><th>P&amp;L</th><th>Fill type</th></tr>'+d.closed.map(c=>`<tr><td>${t(c.closed)}</td><td><a class="as" data-asset="${esc(c.asset)}">${esc(c.asset)}</a></td><td>${esc(c.side)}</td><td>${esc(c.reason)}</td><td class="${cls(c.pnl)}">${usd(c.pnl,1)}</td><td class="mut">${esc(c.label)}</td></tr>`).join('')+'</table>':'<div class="mut">No closed trades yet.</div>';
+ const held=new Set(d.held||[]);
+ const mk=c=>d.markets.filter(m=>m.class==c).map(m=>mcard(m,held.has(m.asset))).join('');
+ $('mkc').innerHTML=mk('crypto')||'<div class="mut">loading…</div>';$('mkm').innerHTML=mk('meme')||'<div class="mut">loading…</div>';
+ $('mks').innerHTML=mk('stock')||'<div class="mut">Stock charts need the Alpaca keys file.</div>';
+ const tp=d.tape.map(c=>`${esc(c.asset)} ${esc(c.side.toLowerCase())} · ${esc(c.reason)}<b class="${cls(c.pnl)}">${usd(c.pnl,1)}</b>`).join('');
+ const sig=d.feed.filter(e=>e.kind=='decision').slice(0,15).map(e=>`${esc(e.asset)} ${esc(e.side)} · <b class="${e.outcome=='TRADE'?'up':'mut'}">${e.outcome=='TRADE'?'TRADED':'passed on'}</b>`).join('');
+ const tapeHtml=(tp?'RESULTS: '+tp:'RESULTS: no closed trades yet &nbsp; ')+' &nbsp; LATEST IDEAS: '+sig;if($('tape').dataset.h!==tapeHtml){$('tape').dataset.h=tapeHtml;$('tape').innerHTML=tapeHtml}
+ goalBar(d);setWarn(d)}
+function spark(m){const b=m.bars;if(b.length<2)return '<div class="mut" style="height:50px">no chart data</div>';
+ const v=b.map(x=>x[1]);if(m.live)v.push(m.live);const lo=Math.min(...v),hi=Math.max(...v),w=170,h=50;const up=v[v.length-1]>=v[0];const col=up?'#3fb950':'#f85149';
+ const pts=v.map((y,i)=>(i/(v.length-1)*w).toFixed(1)+','+(h-3-(y-lo)/(hi-lo||1)*(h-6)).toFixed(1)).join(' ');
+ return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:50px"><polygon points="0,${h} ${pts} ${w},${h}" fill="${col}" opacity=".12"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`}
+function mcard(m,held){const f=m.bars.length?m.bars[0][1]:null;const ch=f&&m.live?(m.live/f-1)*100:null;
+ return `<div class="card" data-asset="${esc(m.asset)}" title="Open chart and order book"><div style="display:flex;justify-content:space-between"><b>${esc(m.asset)}${held?' <span class="tg" style="background:#1d2d4a;color:#58a6ff">OPEN TRADE</span>':''}</b><span class="${ch==null?'':cls(ch)}">${ch==null?'':(ch>0?'&#9650; +':'&#9660; ')+ch.toFixed(2)+'%'}</span></div><div style="font-variant-numeric:tabular-nums">${m.live?'$'+px2(m.live,m.class):'-'}</div>${spark(m)}</div>`}
+async function setGoal(){const g=+$('goalin').value,m=$('goalmsg');if(!(g>0))return;m.className='mut';m.textContent='Saving…';
+ try{const r=await fetch('/api/goal',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':'1'},body:JSON.stringify({goal:g})});
+  const j=r.ok?await r.json():{ok:false,errors:['The dashboard refused the change.']};
+  if(j.ok){$('goalin').value='';m.textContent='Saved in your settings file.';setTimeout(()=>{m.textContent=''},5000);refresh()}else{m.className='dn';m.textContent=(j.errors||['Not saved.'])[0]}}
+ catch(e){m.className='dn';m.textContent='Not saved: the dashboard did not answer.'}}
+function goalBar(d){const G=d.goal,H=d.halt_usd,p=d.day_pnl,top=Math.max(G,p);
+ const X=v=>v<0?30-Math.min(1,-v/H)*30:30+v/top*69;const z=X(0),pv=X(Math.max(p,-H));
+ let s=`<div class="fill" style="left:${Math.min(z,pv)}%;width:${Math.abs(pv-z)}%;background:${p>=0?'#3fb950':'#f85149'};border-radius:4px"></div>`;
+ [[-H,'halt '+usd(-H)],[-H/2,usd(-H/2)],[0,'$0'],[G*.25,'25%'],[G*.5,'50%'],[G*.75,'75%'],[G,'goal '+usd(G)]].forEach(([v,l])=>{s+=`<div class="tick" style="left:${X(v)}%"></div><div class="gl" style="left:${Math.min(95,Math.max(4,X(v)))}%;top:30px">${l}</div>`});
+ s+=`<div class="gl" style="left:${Math.min(95,Math.max(5,pv))}%;top:-19px;color:${p>=0?'#3fb950':'#f85149'};font-weight:700">${usd(p,1)}</div>`;
+ $('goalbar').innerHTML=s;$('goaltxt').innerHTML=`Goal ${usd(G)} &middot; today ${usd(p,1)} &middot; `+(p>=G?'<b class="up">GOAL REACHED</b>':p>=0?Math.round(p/G*100)+'% of the way':'below zero');}
+/* ---------- live map ---------- */
+const NS='http://www.w3.org/2000/svg';
+const FLOW=(()=>{
+ /* The factory floor. Every station has a robot, a belt joins the stations, and a parcel on a belt is work the desk really did:
+    - a belt stands still, creeps or runs by the level the dashboard sends for it (nothing lately / used lately / in use now);
+    - only the three price belts carry a steady stream, and only while prices really are being read;
+    - every other parcel belongs to the play-back of one real look (its real counts) or to a real event seen between two refreshes.
+    Nothing here moves on a timer of its own. */
+ const NODES=[
+  {id:'feeds',t:'Market feeds',s:'two price sources per market',g:'infra',c:'1',r:'1'},
+  {id:'scout',t:'Scout',s:'looks for setups when a price bar closes',g:'agent',c:'2',r:'1'},
+  {id:'analyst',t:'Analyst',s:'sets entry, stop and target',g:'agent',c:'3',r:'1'},
+  {id:'skeptic',t:'Skeptic',s:'tries to kill the trade',g:'agent',c:'4',r:'1'},
+  {id:'twins',t:'Strategy twins',s:'one practice account per method',g:'infra',c:'1',r:'2'},
+  {id:'watch',t:'Stop watch',s:'guards every open trade',g:'guard',c:'2',r:'2'},
+  {id:'exec',t:'Executor',s:'places the paper order',g:'agent',c:'3',r:'2'},
+  {id:'risk',t:'Risk',s:'sizes trades, enforces your limits',g:'agent',c:'4',r:'2'},
+  {id:'safety',t:'Safety net',s:'restarts, books check, news, alerts',g:'infra',c:'1',r:'3'},
+  {id:'logger',t:'Logger',s:'writes every step to a tamper-evident log',g:'agent',c:'2 / 5',r:'3'}];
+ const EDGES=[
+  {id:'prices',a:'feeds',b:'scout',d:'h',label:'prices',p:'px',stream:1},{id:'ideas',a:'scout',b:'analyst',d:'h',label:'ideas',p:'idea',hand:1},
+  {id:'plans',a:'analyst',b:'skeptic',d:'h',label:'plans',p:'plan',hand:1},{id:'surv',a:'skeptic',b:'risk',d:'v',label:'survivors',p:'ok',hand:1},
+  {id:'sized',a:'risk',b:'exec',d:'h',label:'orders',p:'ord',hand:1},{id:'open',a:'exec',b:'watch',d:'h',label:'trades',p:'trade',hand:1},
+  {id:'twinpx',a:'feeds',b:'twins',d:'v',label:'same prices',p:'px',stream:1},{id:'livepx',a:'feeds',b:'watch',d:'diag',label:'live prices',p:'px',stream:1},
+  {id:'exits',a:'watch',b:'logger',d:'v',label:'exits',dash:1,p:'doc',hand:1},{id:'fills',a:'exec',b:'logger',d:'v',label:'fills',dash:1,p:'doc',hand:1},
+  {id:'decisions',a:'risk',b:'logger',d:'v',label:'every decision',dash:1,p:'doc',hand:1},{id:'alerts',a:'safety',b:'logger',d:'h',label:'alerts',dash:1,p:'alert',hand:1},
+  {id:'results',a:'logger',b:'TAPE',d:'h',label:'results',p:'res',hand:1}];
+ const EDGE={};EDGES.forEach(e=>EDGE[e.id]=e);
+ const WORD={ok:'ok',warn:'check',bad:'problem',idle:'idle'};
+ const BIN={analyst:'Ideas the Analyst turns down go in this bin.',skeptic:'Plans the Skeptic kills go in this bin.',risk:'Trades that Risk blocks go in this bin.'};
+ const BINSVG='<svg viewBox="0 0 15 17" aria-hidden="true"><path d="M2.6 5h9.8l-.9 10a1.3 1.3 0 0 1-1.3 1.2H4.8A1.3 1.3 0 0 1 3.5 15z" fill="#1b222c" stroke="#6e7681" stroke-width="1.1"/><path d="M1.2 4.4h12.6M5.7 2.4h3.6" fill="none" stroke="#8b97a6" stroke-width="1.3" stroke-linecap="round"/><path d="M5.7 7.6v5.6M7.5 7.6v5.6M9.3 7.6v5.6" fill="none" stroke="#4a5566" stroke-width=".9"/></svg>';
+ const HY=42,VX=34;      // a belt meets a station at the height of its robot's hands, or right above the robot
+ const SPEED=.04;        // pixels a millisecond: a parcel rides as fast as a running belt moves
+ const STEP=2000;        // one station's turn in a play-back: its parcels reach the next robot as that robot starts
+ /* ---- the robots: one plain build, and what each station's robot has of its own ---- */
+ const R={top:'<path class="b-s" d="M23 9V5.6"/><circle class="b-l" cx="23" cy="3.6" r="2.3"/>',
+  eyes:'<g class="b-eyes"><circle class="b-e" cx="19" cy="17.3" r="2.2"/><circle class="b-e" cx="27" cy="17.3" r="2.2"/></g>',
+  hl:'<circle class="b-a" cx="7.2" cy="43.4" r="2.7"/>',hr:'<circle class="b-a" cx="38.8" cy="43.4" r="2.7"/>'};
+ const KIT={
+  feeds:{top:'<path class="b-s" d="M23 9V7.4"/><path class="b-sa" d="M17.5 3.4a5.5 4.2 0 0 0 11 0"/><circle class="b-l" cx="23" cy="3.6" r="1.6"/><g class="b-wave"><path class="b-se" d="M19.2 .2a5 5 0 0 1 7.6 0M16.4 -1.6a8.6 8.6 0 0 1 13.2 0"/></g>',
+   chest:'<rect class="b-a" x="18" y="37" width="2.2" height="2.2"/><rect class="b-a" x="21.9" y="35.3" width="2.2" height="3.9"/><rect class="b-a" x="25.8" y="33.6" width="2.2" height="5.6"/>'},
+  scout:{eyes:'<g class="b-eyes"><circle class="b-e" cx="23" cy="17.3" r="4.3"/><circle class="b-d" cx="23" cy="17.3" r="1.9"/><circle class="b-w" cx="24.6" cy="15.7" r=".9"/></g>',
+   chest:'<path class="b-sa" d="M18.4 38.9a4.6 4.6 0 0 1 9.2 0M23 38.9l3.1-3.9"/>'},
+  analyst:{eyes:'<g class="b-eyes"><circle class="b-e" cx="18.6" cy="17.3" r="1.7"/><circle class="b-e" cx="27.4" cy="17.3" r="1.7"/></g><path class="b-se" d="M22 17.3h2"/><circle class="b-se" cx="18.6" cy="17.3" r="3.4"/><circle class="b-se" cx="27.4" cy="17.3" r="3.4"/>',
+   chest:'<path class="b-sa" d="M17.6 38.7l3.1-2.9 2.5 1.9 3.4-3.7"/>',
+   hr:'<circle class="b-a" cx="38.8" cy="43.4" r="2.7"/><rect class="b-w" x="35.4" y="40.6" width="7.4" height="8.8" rx="1"/><path d="M37 43.4h4.2M37 45.4h4.2M37 47.2h2.6" fill="none" stroke="#6e7a8a" stroke-width=".8"/>'},
+  skeptic:{eyes:'<g class="b-eyes"><ellipse class="b-e" cx="19" cy="18.2" rx="2.2" ry="1.6"/><ellipse class="b-e" cx="27" cy="18.2" rx="2.2" ry="1.6"/></g><path class="b-se" d="M16.2 13.8l5 1.9M24.8 15l5-2.2"/>',
+   chest:'<text class="b-g" x="23" y="39.3">?</text>',
+   hr:'<circle class="b-a" cx="38.8" cy="43.4" r="2.7"/><path class="b-sa" d="M39.8 44.8l1 1.3"/><circle class="b-sa" cx="42.3" cy="48.1" r="2.7"/>'},
+  risk:{top:'<path d="M10.2 11.6a12.8 9.4 0 0 1 25.6 0z" fill="#e3b341"/><rect x="8" y="10.6" width="30" height="2.6" rx="1.3" fill="#b88a1a"/><circle class="b-d" cx="23" cy="6.6" r="2.7"/><circle class="b-l" cx="23" cy="6.6" r="1.8"/>',
+   chest:'<text class="b-g" x="23" y="39.3">%</text>'},
+  exec:{chest:'<path class="b-sa" d="M18.4 36.3h8.4M24.2 33.8l2.8 2.5-2.8 2.5"/>',
+   hl:'<path class="b-sa" style="stroke-width:2" d="M4.8 47v-3.8h4.8V47"/>',hr:'<path class="b-sa" style="stroke-width:2" d="M36.4 47v-3.8h4.8V47"/>'},
+  watch:{eyes:'<rect class="b-e b-scan" x="14.4" y="16" width="6.4" height="2.6" rx="1.3"/>',
+   chest:'<path class="b-sa" d="M23 33.3l3.5 1.2v2.1c0 1.7-1.4 2.7-3.5 3.4-2.1-.7-3.5-1.7-3.5-3.4v-2.1z"/>'},
+  safety:{top:'<rect class="b-m2" x="18.4" y="7.6" width="9.2" height="2" rx="1"/><path class="b-l" d="M19.8 7.6V5.4a3.2 3.2 0 0 1 6.4 0v2.2z"/>',
+   chest:'<path class="b-a" d="M21.8 33.6h2.4v2h2v2.4h-2v2h-2.4v-2h-2v-2.4h2z"/>'},
+  logger:{chest:'<g class="b-paper"><rect class="b-w" x="18.2" y="35.6" width="9.6" height="7.4" rx=".8"/><path d="M20 37.8h6M20 39.6h6M20 41.3h3.6" fill="none" stroke="#6e7a8a" stroke-width=".8"/></g>',
+   hr:'<circle class="b-a" cx="38.8" cy="43.4" r="2.7"/><path d="M38.4 42.2l4 6" fill="none" stroke="#f2cc60" stroke-width="2.2" stroke-linecap="round"/><path d="M42.4 48.2l.8 1.9-1.9-.9z" fill="#161c25"/>'}};
+ const one=k=>{const p=KIT[k]||{};return '<rect class="b-m2" x="19" y="42.6" width="8" height="4.4"/><g class="b-up"><rect class="b-m" x="10" y="9" width="26" height="17" rx="5.5"/><rect class="b-d" x="13" y="12.3" width="20" height="10" rx="3.2"/>'
+  +(p.eyes||R.eyes)+(p.top||R.top)+'<rect class="b-m2" x="20" y="26" width="6" height="3.4"/><rect class="b-m" x="11" y="29" width="24" height="15.5" rx="4.5"/><rect class="b-d" x="15.5" y="32.3" width="15" height="8" rx="2"/>'+(p.chest||'')
+  +'<g class="b-armL"><rect class="b-m2" x="4.6" y="30" width="5.2" height="12.4" rx="2.6"/>'+(p.hl||R.hl)+'</g><g class="b-armR"><rect class="b-m2" x="36.2" y="30" width="5.2" height="12.4" rx="2.6"/>'+(p.hr||R.hr)+'</g></g>'
+  +'<rect class="b-t" x="8.5" y="45.2" width="29" height="7.8" rx="3.9"/><circle class="b-m2" cx="14.2" cy="49.1" r="1.9"/><circle class="b-m2" cx="23" cy="49.1" r="1.9"/><circle class="b-m2" cx="31.8" cy="49.1" r="1.9"/>'};
+ const BOT=k=>'<svg class="bot" viewBox="0 0 46 54" aria-hidden="true">'+(k=='twins'?'<g transform="translate(-3.4 19.6) scale(.64)">'+one()+'</g><g transform="translate(19.9 19.6) scale(.64)" style="--dl:-1.7s">'+one()+'</g><text class="b-zz" x="40" y="17">z</text>'
+  :one(k)+'<text class="b-zz" x="38" y="8">z</text>')+'</svg>';
+ /* ---- the parcels: what rides on a belt ---- */
+ const BOX='<rect x="-5.5" y="-4.5" width="11" height="9" rx="1.7"/>',SHEET='<rect x="-3.7" y="-4.7" width="7.4" height="9.4" rx="1"/>';
+ const SHAPE={px:'<rect x="-5" y="-2.7" width="10" height="5.4" rx="2.7"/>',idea:BOX+'<path class="pk" d="M0 -2.3v2.4M0 2.1v.1"/>',
+  plan:BOX+'<path class="pk" d="M-2.8 -1.4h5.6M-2.8 1.4h3.6"/>',ok:BOX+'<path class="pk" d="M-2.7 .1l1.9 1.9 3.5-3.9"/>',
+  ord:'<path d="M-6 -4h12v2.3a1.7 1.7 0 0 0 0 3.4V4h-12V1.7a1.7 1.7 0 0 0 0-3.4z"/><path class="pk" d="M-2.6 0h5.2"/>',trade:BOX+'<circle class="pk" cx="0" cy="0" r="2"/>',
+  doc:SHEET+'<path class="pk" style="stroke-width:.8" d="M-1.9 -1.9h3.8M-1.9 .3h3.8M-1.9 2.4h2"/>',alert:SHEET+'<path class="pk" d="M0 -2.4v2.6M0 2.2v.1"/>',
+  res:'<circle r="4.8"/><path class="pk" d="M0 -2.3v4.6"/>'};
+ const el={},bw={},prev={},paths={},parts=[],amb={},armT={};let built=false,lastScan=null,cur=null,raf=0,seen=null,busy=null,run=0,timers=[],bt=0,missed=null;
+ const when=ts=>new Date(ts).toDateString()==new Date().toDateString()?hm(ts):t(ts);
+ function build(){
+  let h='<svg class="wires" id="wires"><g id="wires-g"></g><g id="wires-l"></g><g id="wires-p"></g></svg>';
+  NODES.forEach((n,i)=>{h+=`<div class="node g-${n.g}" id="n-${n.id}" data-node="${n.id}" style="grid-column:${n.c};grid-row:${n.r};--dl:-${(i*.83).toFixed(2)}s" tabindex="0" role="button" aria-label="${n.t}: open details">
+   <div class="nh"><div class="botw">${BOT(n.id)}</div><div class="nx"><div class="nr"><span class="nt">${n.t}</span><span class="st"></span></div><div class="ns">${n.s}</div></div></div>${BIN[n.id]?`<span class="bin" title="${BIN[n.id]}">${BINSVG}</span>`:''}
+   <div class="hd"></div><div class="ls"><span class="lk">LAST</span><span class="lt"></span></div><div class="chips"></div>
+   <div class="ft"><span class="fk"></span><b class="fv"></b></div></div>`});
+  $('map').innerHTML=h;NODES.forEach(n=>{el[n.id]=$('n-'+n.id);bw[n.id]=el[n.id].querySelector('.botw')});built=true;
+  new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(layout)}).observe($('map'));
+  window.addEventListener('resize',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(layout)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&missed){const s=missed;missed=null;cascade(s)}});
+  requestAnimationFrame(frame)}
+ function box(id){if(id=='TAPE'){const mp=$('map'),r=$('tapev').getBoundingClientRect(),m=mp.getBoundingClientRect();return {l:r.left-m.left-mp.clientLeft,t:r.top-m.top-mp.clientTop,w:r.width,h:r.height}}
+  const e=el[id];return {l:e.offsetLeft,t:e.offsetTop,w:e.offsetWidth,h:e.offsetHeight}}
+ function layout(){if(!built||getComputedStyle($('wires')).display=='none')return;let g='',labs='';
+  EDGES.forEach(e=>{const a=box(e.a),b=box(e.b);let d,lx,ly,anchor='middle',x1,y1,x2,y2;
+   if(e.d=='h'){const ltr=a.l<b.l;y1=y2=a.t+HY;x1=ltr?a.l+a.w:a.l;x2=ltr?b.l:b.l+b.w;e.gv=ltr?'r':'l';e.tk=ltr?'l':'r';d=`M${x1} ${y1}L${x2} ${y2}`;lx=(x1+x2)/2;ly=y1-(e.dash?8:11)}
+   else if(e.d=='v'){x1=x2=a.l+VX;y1=a.t+a.h;y2=b.t;e.gv='d';e.tk='u';d=`M${x1} ${y1}L${x2} ${y2}`;lx=x1+(e.dash?8:11);ly=(y1+y2)/2+3;anchor='start'}
+   else{x1=a.l+a.w-30;y1=a.t+a.h;x2=b.l+VX;y2=b.t;e.gv='d';e.tk='u';const m=y2-y1;d=`M${x1} ${y1}C${x1} ${y1+m*.75} ${x2} ${y1+m*.25} ${x2} ${y2}`;lx=x2+12;ly=y2-12;anchor='start'}
+   g+=`<g id="g-${e.id}" class="belt${e.dash?' tube':''}"><path class="bc" d="${d}"/><path class="bb" d="${d}"/><path id="w-${e.id}" class="bt" d="${d}"/><path class="chev" id="c-${e.id}" d="M-2.6 -3.2L1.6 0L-2.6 3.2"/></g>`;
+   labs+=`<text class="wlab" x="${lx}" y="${ly}" text-anchor="${anchor}">${e.label}</text>`});
+  $('wires-g').innerHTML=g;$('wires-l').innerHTML=labs;
+  EDGES.forEach(e=>{const p=$('w-'+e.id),len=p.getTotalLength(),m=p.getPointAtLength(len/2),n=p.getPointAtLength(Math.min(len,len/2+2));
+   $('c-'+e.id).setAttribute('transform',`translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) rotate(${(Math.atan2(n.y-m.y,n.x-m.x)*180/Math.PI).toFixed(1)})`);
+   paths[e.id]={el:p,g:$('g-'+e.id),len,dash:e.dash,on:false}});paint()}
+ function paint(){if(!cur)return;EDGES.forEach(e=>{const p=paths[e.id];if(!p)return;const lv=cur.edges[e.id]||0;p.g.setAttribute('class','belt'+(e.dash?' tube':'')+(lv?' l'+lv:'')+(p.on?' on':''))})}
+ const ride=id=>paths[id]?Math.max(700,paths[id].len/SPEED):0;
+ function spawn(id,delay,kind){if(REDUCE||document.hidden||!paths[id]||parts.length>160)return;parts.push({id,t0:performance.now()+(delay||0),dur:ride(id),k:kind||EDGE[id].p,c:null})}
+ function arm(id,c){const w=bw[id];if(!w||REDUCE)return;const now=performance.now();if(now-(armT[id]||0)<(c=='work'?1500:620))return;armT[id]=now;
+  w.className='botw';void w.offsetWidth;w.classList.add(c);clearTimeout(w._t);w._t=setTimeout(()=>{w.className='botw'},c=='work'?1600:800)}
+ function frame(now){const g=$('wires-p'),act={};
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i],pa=paths[p.id],e=EDGE[p.id];if(!pa||!g){p.c&&p.c.remove();parts.splice(i,1);continue}
+   const k=(now-p.t0)/p.dur;if(k<0)continue;
+   if(k>=1){p.c&&p.c.remove();parts.splice(i,1);if(e.hand)arm(e.b,'take-'+e.tk);continue}
+   if(!p.c){p.c=document.createElementNS(NS,'g');p.c.setAttribute('class','pc pc-'+p.k);p.c.innerHTML=SHAPE[p.k]||SHAPE.px;g.appendChild(p.c);if(e.hand)arm(e.a,'give-'+e.gv)}
+   const q=pa.el.getPointAtLength(k*pa.len);p.c.setAttribute('transform',`translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`);act[p.id]=1}
+  for(const id in paths){const pa=paths[id],on=!!act[id];if(pa.on!==on){pa.on=on;pa.g.classList.toggle('on',on)}}
+  /* the steady stream: price belts only, and only while the dashboard says prices are being read right now */
+  if(cur&&cur.alive&&!document.hidden)for(const e of EDGES){if(!e.stream||cur.edges[e.id]!=2)continue;if(now-(amb[e.id]||0)>1100){amb[e.id]=now;spawn(e.id,0)}}
+  requestAnimationFrame(frame)}
+ function bubble(id,text){const e=el[id];if(!e)return;e.querySelectorAll('.bub').forEach(x=>x.remove());const b=document.createElement('div');b.className='bub';b.textContent=text;e.appendChild(b);setTimeout(()=>b.remove(),3300);
+  e.classList.remove('pulse');void e.offsetWidth;e.classList.add('pulse');setTimeout(()=>e.classList.remove('pulse'),950);arm(id,'work')}
+ function burst(id,n,delay){for(let i=0;i<Math.min(8,n);i++)spawn(id,delay+i*420)}
+ function toss(id,n,delay){const e=el[id];if(!e||REDUCE||document.hidden)return;for(let i=0;i<Math.min(6,n);i++)setTimeout(()=>{const x=document.createElement('i');x.className='tossed';e.appendChild(x);setTimeout(()=>x.remove(),900)},delay+i*170)}
+ function badge(ts,ms,old){const b=$('rpl');if(!b)return;b.textContent='▶ playing back the look of '+when(ts)+(old?', the last one that raised ideas':'');b.hidden=false;clearTimeout(bt);bt=setTimeout(()=>{b.hidden=true},ms)}
+ /* play one real look back, station by station, with its real counts */
+ function cascade(s,old){if(!s||!s.ts)return;if(document.hidden){missed=old?null:s;return}
+  const my=++run;timers.forEach(clearTimeout);timers=[];const pl=(n,w)=>n+' '+w+(n==1?'':'s'),at=(f,ms)=>timers.push(setTimeout(()=>{if(my===run)f()},ms));
+  const steps=[['feeds',s.markets?pl(s.markets,'market')+' read':'prices read','prices',s.markets?Math.max(1,Math.ceil(s.markets/16)):3,0,true],
+   ['scout',pl(s.ideas,'idea'),'ideas',s.ideas,0,s.ideas>0],
+   ['analyst',`${s.plans} passed · ${s.ideas-s.plans} failed`,'plans',s.plans,s.ideas-s.plans,s.plans>0],
+   ['skeptic',`${s.survivors} passed · ${s.plans-s.survivors} killed`,'surv',s.survivors,s.plans-s.survivors,s.survivors>0],
+   ['risk',`${s.approved} approved · ${s.survivors-s.approved} blocked`,'sized',s.approved,s.survivors-s.approved,s.approved>0],
+   ['exec',`${s.filled} filled`,'open',s.filled,0,s.filled>0],
+   ['watch',pl(s.filled,'new trade')+' to guard',null,0,0,false]];
+  let T=0;for(const [id,text,edge,n,rej,go] of steps){at(()=>{bubble(id,text);if(edge)burst(edge,n,350);toss(id,rej,600)},T);T+=STEP;if(!go)break}
+  const L=T-STEP+900,W=s.ideas?ride('decisions')+200:0;   // the paperwork leaves for the Logger, who reports once it has arrived
+  at(()=>{if(s.filled)burst('fills',s.filled,0);if(s.ideas)burst('decisions',s.ideas,0)},L);
+  at(()=>bubble('logger',s.ideas?pl(s.ideas,'decision')+' logged':'look logged'),L+W);
+  badge(s.ts,L+W+2600,old)}
+ /* the newest look that raised ideas, rebuilt from the log entries the page already has (the same counting as the desk's own) */
+ function lastBusy(d){const dec=(d.feed||[]).filter(e=>e.kind=='decision'&&e.verdicts);if(!dec.length)return null;
+  const t0=new Date(dec[0].ts).getTime(),grp=dec.filter(e=>t0-new Date(e.ts).getTime()<6e5);
+  const n=(agent,ok)=>grp.filter(e=>{const v=e.verdicts.find(v=>v.agent==agent);return v&&v.verdict==ok}).length;
+  return {ts:dec[0].ts,markets:0,ideas:grp.length,plans:n('Analyst','PASS'),survivors:n('Skeptic','PASS'),approved:n('Risk','APPROVE'),filled:n('Executor','FILLED')}}
+ /* things that really happened since the last refresh: a trade closed, an alert, a practice look, a stop check, a log entry */
+ function events(d,F){const N=F.nodes,now={exit:(N.watch.last||{}).ts||'',alert:(N.safety.last||{}).ts||'',log:N.logger.head_ts||'',twin:N.twins.head_ts||'',chk:N.watch.head_ts||''};
+  if(seen&&F.alive&&!document.hidden){
+   if(now.exit>seen.exit){bubble('watch',((N.watch.last||{}).asset||'a trade')+' closed');spawn('exits',350);setTimeout(()=>spawn('results',0),600+ride('exits'))}
+   if(now.alert>seen.alert){bubble('safety','alert raised');spawn('alerts',350)}
+   if(now.twin>seen.twin)bubble('twins','practice look done');
+   if(now.chk>seen.chk&&d.positions.length)arm('watch','take-u');
+   if(now.log>seen.log)arm('logger','work')}
+  seen=now}
+ function update(d){if(!built)build();const F=d.flow;cur=F;
+  for(const n of NODES){const x=F.nodes[n.id],e=el[n.id];if(!x)continue;
+   const want=`node g-${n.g} s-${x.status}`;if(!e.className.startsWith(want))e.className=want;
+   e.querySelector('.st').textContent=WORD[x.status]||'';
+   e.querySelector('.hd').innerHTML=esc(x.head)+(x.head_ts?` <span class="mut" style="font-weight:400">· <span class="ago" data-ts="${esc(x.head_ts)}">${ago(x.head_ts)}</span></span>`:'');
+   const lt=e.querySelector('.lt');lt.textContent=(x.last.ts?hm(x.last.ts)+': ':'')+x.last.text;e.querySelector('.ls').title=x.last.text;
+   const pv=prev[n.id]||{},nx={};
+   e.querySelector('.chips').innerHTML=x.chips.map(([k,v])=>{nx[k]=String(v);const ch=pv[k]!==undefined&&pv[k]!==nx[k];return `<span class="chip${ch?' flash':''}" title="${esc(k)}: ${esc(v)}">${esc(k)}<b>${esc(v)}</b></span>`}).join('')+(n.id=='scout'?'<span class="chip">next look<b id="nextscan"></b></span>':'')
+    +(n.id=='watch'?d.positions.map(p=>`<span class="chip go" data-asset="${esc(p.asset)}" title="Open ${esc(p.asset)}: chart, order book and your order">${esc(p.asset)} ${p.side=='SHORT'?'short':'long'}<b class="${cls(p.open_pnl)}">${usd(p.open_pnl,1)}</b></span>`).join(''):'');
+   prev[n.id]=nx;
+   e.querySelector('.fk').textContent=x.foot.k;const fv=e.querySelector('.fv');
+   if('usd' in x.foot){fv.textContent=usd(x.foot.usd,1);fv.className='fv '+cls(x.foot.usd)}else{fv.textContent=x.foot.v;fv.className='fv'}}
+  el.feeds.classList.toggle('rx',!!F.alive&&['prices','twinpx','livepx'].some(k=>F.edges[k]==2));
+  el.twins.classList.toggle('busy',!!F.alive&&F.edges.twinpx==2);
+  if(!Object.keys(paths).length)layout();else paint();
+  busy=lastBusy(d);const b2=$('replay2');
+  if(b2){const show=!!busy&&!F.scan.ideas;b2.hidden=!show;if(show)b2.textContent='▶ Replay the '+when(busy.ts)+' look ('+busy.ideas+(busy.ideas==1?' idea)':' ideas)')}
+  if(F.scan.ts&&F.scan.ts!==lastScan){lastScan=F.scan.ts;if(F.alive)setTimeout(()=>cascade(F.scan),400)}
+  events(d,F);second()}
+ function left(ts){const s=Math.max(0,Math.round((new Date(ts)-Date.now())/1000)),p=x=>String(x).padStart(2,'0');
+  return s<=1?'now':s<3600?'in '+p(Math.floor(s/60))+':'+p(s%60):s<172800?'in '+Math.floor(s/3600)+' h '+p(Math.floor(s%3600/60))+' min':'in '+Math.round(s/86400)+' days'}
+ function second(){if(!cur)return;const s=cur.scan,nx=cur.next,txt=nx?nx.what+' '+left(nx.ts):'no market is switched on';
+  if($('nextscan'))$('nextscan').textContent=cur.alive?txt:'stopped';
+  if(typeof PUB!='undefined'&&PUB&&pubAge()>180){$('scaninfo').textContent='No new snapshot from the desk\'s computer since '+hm(PG.at)+', so nothing is shown moving.';return}
+  $('scaninfo').textContent=cur.alive?(s.ts?'Last look'+(s.what&&s.what.length?' ('+s.what.join(', ')+')':'')+' '+ago(s.ts):'Waiting for the first look')+' · next look: '+txt:'The desk loop is not running, so nothing is flowing.'}
+ return {update,second,replay(old){if(!cur)return;if(old&&busy)cascade(busy,1);else cascade(cur.scan)},nodes:NODES,bot:BOT}})();
+/* ---------- results tape ---------- */
+const TAPE=(()=>{let filter='All',seen=null,sig='';
+ const key=r=>r.who+'|'+r.asset+'|'+r.closed;
+ function row(r,i,pop){const w=r.pnl>0,l=r.pnl<0;return `<div class="tr ${w?'win':l?'loss':''}${pop?' pop':''}" style="${pop?'animation-delay:'+Math.min(i,14)*90+'ms':''}" data-asset="${esc(r.asset)}" title="Open ${esc(r.asset)}">
+  <span class="pm">${w?'+':l?'&minus;':'='}</span>
+  <div style="min-width:0"><div class="t1"><span><b>${esc(r.asset)}</b> <span class="mut">${esc(r.side.toLowerCase())}</span></span><b class="amt ${cls(r.pnl)}">${usd(r.pnl,1)}</b></div>
+  <div class="t2">${esc(r.reason)}</div>
+  <div class="t3">${t(r.closed)} · ${esc(r.who)}<span class="tg"${r.sim?'':' style="background:#1d2d4a;color:#58a6ff"'}>${r.sim?'SIMULATED':'ALPACA PAPER'}</span></div></div></div>`}
+ function draw(replay){if(!D)return;const R=D.results,rows=R.rows.filter(r=>filter=='All'||(filter=='Desk'?r.who=='Desk':r.who!='Desk'));
+  const s=filter+rows.map(key).join(',');
+  if(replay||s!==sig){sig=s;$('tapelist').innerHTML=rows.length?rows.map((r,i)=>row(r,i,replay||(seen&&!seen.has(key(r))))).join('')
+    :'<div class="mut" style="font-size:12px">No closed trades here yet. Results from the desk and its twins pop in as they happen.</div>';
+   seen=new Set(R.rows.map(key))}
+  const set=(id,v)=>{$(id).textContent=usd(v,1);$(id).className=cls(v)};set('tt-desk',R.desk_total);set('tt-twin',R.twin_total);set('tt-open',D.open_pnl);
+  $('tfil').innerHTML=['All','Desk','Twins'].map(f=>`<button class="rb ${f==filter?'on':''}" data-tfil="${f}">${f}</button>`).join('')}
+ return {draw,set(f){filter=f;draw()},replay(){draw(true)}}})();
+/* ---------- pop-up sheet ---------- */
+function openSheet(html){$('sheet').innerHTML=html;$('modal').classList.add('on');document.body.style.overflow='hidden';$('modal').scrollTop=0;const c=$('sheet').querySelector('[data-close]');c&&c.focus()}
+function closeSheet(){if(SET.hold())return;$('modal').classList.remove('on');document.body.style.overflow='';DET.stop();SET.stop()}
+const ABOUT={feeds:'Prices come from two independent sources wherever possible, so a bad quote from one of them cannot trigger a trade. Crypto: Coinbase, checked against Binance. Stocks and the gold and silver funds: Alpaca. Forex: Kraken, checked against the European Central Bank rate.',
+ scout:'The Scout looks at each market when its price bar closes (once a day for the daily methods) and raises an idea when it sees the setup of the method in use there. It cannot approve its own ideas.',
+ analyst:'The Analyst checks the evidence behind each idea and sets the entry, the stop-loss and the target. Ideas with weak volume or an over-stretched price fail here.',
+ skeptic:'The Skeptic tries to kill every plan: stale data, price sources that disagree, big news, chasing, too little reward for the risk, costs that would eat the gain, or a wide gap in the order book. When in doubt, it kills.',
+ risk:'Risk enforces the limits from your settings file in code: risk per trade, the number of open positions, the number of trades the same way in one market, the daily loss halt, the size cap and the number of new trades a day. It may only shrink a trade, never enlarge it.',
+ exec:'The Executor places the order on the Alpaca paper account, or simulates the fill at the live price where Alpaca cannot take the trade. It never trades real money.',
+ watch:'The stop watch checks every open trade against its stop-loss and target, every few seconds while a trade is open, and closes the trade when either is reached or the time limit runs out. For a trade that is really at Alpaca (a paper order) the same stop also rests at Alpaca as a stop order, which still works when this computer is off: for stocks, gold and silver it covers whole shares and works in regular market hours only (Alpaca\'s rules), and for coins it is a stop-limit order. Pretend trades (bets on a fall in coins, forex, every practice account) have nothing at Alpaca, so only this check guards them.',
+ twins:'Each twin is a practice account that trades one method, on the same prices as the desk, with pretend money only. The dip-buying twin trades stocks, gold and silver only, and the earnings and momentum twins trade single stocks only. Twin L trades coins only and is counted as if its trades were made on a futures exchange of the kind open to people outside the US: a lower fee, plus the funding that futures traders pay each other while a trade is open (an ESTIMATE; no order goes anywhere). The others trade every market. Together they show how each method is really doing, so the choice of method rests on evidence.',
+ logger:'The Logger writes every decision, fill, exit and alert to a log that cannot be quietly edited: each line is chained to the one before it. It also keeps the learning book: every signal the methods raise, taken or not, followed with pretend money to its result.',
+ safety:'The safety net restarts the desk if it crashes, compares its books with Alpaca, keeps it out of the market around big news and earnings, and alerts your phone when something needs you. After every restart it settles any order that was in flight and checks each open trade at the price now, before it looks for anything new.'};
+const GOOD=new Set(['PASS','APPROVE','FILLED','PROPOSE']);
+const vtag=v=>`<span class="tag ${GOOD.has(v)?'TRADE':'ALERT'}">${GOOD.has(v)?'&#10003;':'&#10007;'} ${esc(v)}</span>`;
+function nodeView(id){const d=D,n=d.flow.nodes[id],meta=FLOW.nodes.find(x=>x.id==id);if(!n||!meta)return;
+ const decs=d.feed.filter(e=>e.kind=='decision'),agent={scout:'Scout',analyst:'Analyst',skeptic:'Skeptic',risk:'Risk',exec:'Executor'}[id];let body='';
+ if(agent){const rows=decs.filter(e=>e.verdicts.some(v=>v.agent==agent)).slice(0,50);
+  body=rows.length?`<table><tr><th>When</th><th>Market</th><th>Side</th><th>Verdict</th><th>Why</th></tr>`+rows.map(e=>{const v=e.verdicts.find(v=>v.agent==agent);
+   return `<tr><td style="white-space:nowrap">${t(e.ts)}</td><td><a class="as" data-asset="${esc(e.asset)}">${esc(e.asset)}</a></td><td>${esc(e.side)}</td><td style="white-space:nowrap">${vtag(v.verdict)}</td><td class="mut">${esc(v.why)}</td></tr>`}).join('')+'</table>'
+   :'<div class="mut">Nothing has reached this step recently.</div>';
+  if(id=='scout')body='<h3>Which method trades what</h3>'+planTable(d)+'<div class="note" style="margin-bottom:14px">Change any of this with the Settings button at the top of the page.</div><h3>Recent ideas</h3>'+body}
+ else if(id=='watch'){body=(d.positions.length?'<table><tr><th>Market</th><th>Side</th><th>Entry</th><th>Now</th><th>Stop</th><th>Target</th><th>Open P&amp;L</th><th>Where the stop is kept</th></tr>'+d.positions.map(p=>`<tr><td><a class="as" data-asset="${esc(p.asset)}">${esc(p.asset)}</a></td><td>${esc(p.side)}</td><td>${px2(p.entry,p.class)}</td><td>${px2(p.live,p.class)}</td><td>${px2(p.stop,p.class)}</td><td>${px2(p.target,p.class)}</td><td class="${cls(p.open_pnl)}">${usd(p.open_pnl,1)}</td><td class="mut">${esc(p.stop_at||'')}</td></tr>`).join('')+'</table>':'<div class="mut">No open trades to guard right now.</div>')
+   +'<h3 style="margin-top:14px">Recent exits</h3>'+(d.feed.filter(e=>e.kind=='exit').slice(0,20).map(feedRow).join('')||'<div class="mut">None yet.</div>')}
+ else if(id=='twins'){body=twinTable(d)+d.twins.map(x=>`<div class="note"><b>${esc(x.label)}</b>: ${esc(x.about)}</div>`).join('')}
+ else if(id=='logger'){body='<h3>Learning book (estimates)</h3>'+learnHtml(d)+'<h3 style="margin-top:16px">Latest log entries</h3>'+d.feed.slice(0,80).map(feedRow).join('')}
+ else if(id=='safety'){body=safeTable(d)+'<h3 style="margin-top:14px">Recent alerts</h3>'+(d.feed.filter(e=>e.kind=='alert').slice(0,15).map(feedRow).join('')||'<div class="mut">No alerts.</div>')
+   +'<h3 style="margin-top:14px">Restart checks and recovery notes</h3>'+(((d.recovery||{}).notes||[]).map(feedRow).join('')||'<div class="mut">None yet. The desk writes one every time it starts.</div>')}
+ else if(id=='feeds'){body='<h3>Feed notes</h3>'+(d.feed.filter(e=>e.kind=='feed').slice(0,15).map(feedRow).join('')||'<div class="mut">No feed problems logged recently.</div>')}
+ openSheet(`<div class="shead"><span class="big"><span class="shbot g-${meta.g} s-${esc(n.status)}">${FLOW.bot(id)}</span>${esc(meta.t)}</span><span class="mut">${esc(meta.s)}</span><button class="x" data-close="1">Close &#10005;</button></div>
+  <div class="note" style="margin:0 0 10px;font-size:13px">${esc(ABOUT[id]||'')}</div>
+  <div class="sub"><h3>Right now</h3><div style="font-weight:600">${esc(n.head)}${n.head_ts?' <span class="mut" style="font-weight:400">· '+ago(n.head_ts)+'</span>':''}</div>
+   <div class="chips">${n.chips.map(([k,v])=>`<span class="chip">${esc(k)}<b>${esc(v)}</b></span>`).join('')}</div><div class="mut" style="font-size:12px">${n.last.ts?t(n.last.ts)+': ':''}${esc(n.last.text)}</div></div>
+  <div class="sub" style="max-height:60vh;overflow:auto">${body}</div>`)}
+/* ---------- one market in detail: chart, order book, your order ---------- */
+const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='all',busy=false;
+ const CW=860,CH=330,CPR=66,CPB=20,CVH=46,DW=560,DH=230,DPR=54,DPB=20;
+ const deep=()=>d&&d.book.depth_bids.length>1&&d.book.depth_asks.length>1;
+ const P=x=>x==null?'-':(+x).toLocaleString(undefined,{minimumFractionDigits:d.dp,maximumFractionDigits:d.dp});
+ const unit=()=>d.class=='forex'?'units':d.asset;
+ function open(a){if(PUB){openSheet(`<div class="shead"><span class="big">${esc(a)}</span><button class="x" data-close="1">Close &#10005;</button></div><div class="mut pubnote">Charts, order books and live prices are on the desk's own screen only: the price data comes from data providers whose terms allow it for the desk owner's own use. The trades and results on this page are the desk's own record.</div>`);return}
+  asset=a;hc=hd=null;d=null;rng='all';tf='auto';
+  openSheet(`<div class="shead"><span class="big" id="d-title">${esc(a)}</span><span id="d-px" class="big"></span><span id="d-sub" class="mut"></span><button class="x" data-close="1">Close &#10005;</button></div>
+   <div class="dgrid"><div><div class="sub"><h3>Price chart<span id="d-tfs" style="margin-left:auto"></span></h3><div id="d-cw" style="position:relative;cursor:crosshair"><div id="d-chart"><div class="mut" style="padding:40px 10px">Loading…</div></div><div class="ctip" id="d-ctip"></div></div></div>
+    <div class="sub"><h3>Order book<span class="mut" id="d-bsrc" style="text-transform:none;letter-spacing:0"></span><span id="d-rng" style="margin-left:auto"></span></h3>
+     <div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(170px,1fr);gap:14px"><div><div id="d-dw" style="position:relative;cursor:crosshair"><div id="d-depth"></div><div class="ctip" id="d-dtip"></div></div><div id="d-bstat"></div></div><div id="d-ladder" class="lad"></div></div>
+     <div class="note" id="d-bnote"></div></div></div>
+   <div><div class="sub" id="d-order"><h3>Your order</h3><div class="mut">Loading…</div></div><div class="sub" id="d-why"></div><div class="sub" id="d-trades" style="display:none"></div></div></div>`);
+  const cw=$('d-cw');cw.addEventListener('mousemove',e=>{if(!d||!d.bars.length)return;const r=cw.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*CW,i=Math.floor(x/((CW-CPR)/d.bars.length));hc=i>=0&&i<d.bars.length?i:null;chart()});
+  cw.addEventListener('mouseleave',()=>{hc=null;d&&chart()});
+  const dw=$('d-dw');dw.addEventListener('mousemove',e=>{if(!d)return;const r=dw.getBoundingClientRect();hd=(e.clientX-r.left)/r.width*DW;depth()});dw.addEventListener('mouseleave',()=>{hd=null;d&&depth()});
+  load();clearInterval(timer);timer=setInterval(load,3000)}
+ function stop(){clearInterval(timer);timer=null;asset=null}
+ async function load(){if(!asset||busy)return;busy=true;const a=asset;
+  try{const r=await fetch(`/api/detail?asset=${encodeURIComponent(a)}&tf=${tf}`,{cache:'no-store'});if(a!==asset||!$('d-chart'))return;
+   if(!r.ok){$('d-chart').innerHTML='<div class="mut" style="padding:40px 10px">This market is not on the desk\'s list.</div>';return}
+   d=await r.json();if(tf=='auto')tf=d.tf;head();chart();depth();ladder();bstat();order();why();trades()}catch(e){console.error(e)}finally{busy=false}}
+ function head(){$('d-title').innerHTML=`${esc(d.asset)} <span class="mut" style="font-size:13px;font-weight:400">${esc(d.note&&d.note.toLowerCase().startsWith(d.class)?d.note:d.class+(d.note?' · '+d.note:''))}</span>`;
+  $('d-px').textContent=d.live!=null?(d.class=='forex'?'':'$')+P(d.live):'';
+  const b=d.bars;let ch='';if(b.length>1&&d.live!=null){const c=(d.live/b[0][1]-1)*100;ch=`<span class="${cls(c)}">${c>=0?'&#9650; +':'&#9660; '}${c.toFixed(2)}%</span> over this chart`}
+  $('d-sub').innerHTML=ch+(d.position?' &nbsp;<span class="tag EXIT">OPEN TRADE</span>':'');
+  $('d-tfs').innerHTML=['5m','15m','1h','1d'].map(k=>`<button class="rb ${k==tf?'on':''}" data-tf="${k}">${k}</button>`).join('');
+  $('d-rng').innerHTML=deep()?[['0.1','±0.1%'],['0.25','±0.25%'],['0.5','±0.5%'],['all','All']].map(([k,l])=>`<button class="rb ${k==rng?'on':''}" data-rng="${k}">${l}</button>`).join(''):'';
+  const B=d.book;$('d-bsrc').textContent=B.source?'· '+B.source+(B.at?' · as of '+new Date(B.at).toLocaleTimeString():''):'';$('d-bnote').textContent=B.note||''}
+ function chart(){const b=d.bars,box=$('d-chart'),tip=$('d-ctip');
+  if(!b.length){box.innerHTML='<div class="mut" style="padding:40px 10px">No chart data for this market at this bar size right now.</div>';tip.style.display='none';return}
+  const p=d.position;let lo=Math.min(...b.map(x=>x[3])),hi=Math.max(...b.map(x=>x[2]));const lines=[];
+  if(p)lines.push([p.target,'target','#3fb950','6 4'],[p.entry,'entry','#e6edf3','6 4'],[p.stop,'stop','#f85149','6 4']);
+  if(d.live!=null)lines.push([d.live,'now','#79c0ff','2 3']);
+  lines.forEach(l=>{lo=Math.min(lo,l[0]);hi=Math.max(hi,l[0])});
+  const pad=(hi-lo||hi*.01||1)*.06;lo-=pad;hi+=pad;const n=b.length,bw=(CW-CPR)/n,top=8,bot=CH-CPB-CVH-6,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top),vmax=Math.max(...b.map(x=>x[5]))||1;
+  let s=`<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="Price chart">`;
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="0" x2="${CW-CPR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21262d"/><text x="${CW-CPR+6}" y="${Y(v)+4}" fill="#8b949e" font-size="11">${P(v)}</text>`}
+  const span=b[n-1][0]-b[0][0];for(let i=0;i<5;i++){const j=Math.round(i*(n-1)/4.6);s+=`<text x="${j*bw}" y="${CH-5}" fill="#8b949e" font-size="11">${new Date(b[j][0]*1000).toLocaleString([],span>3*86400?{month:'short',day:'numeric'}:{hour:'2-digit',minute:'2-digit'})}</text>`}
+  b.forEach((x,i)=>{const up=x[4]>=x[1],c=up?'#3fb950':'#f85149',cx=i*bw+bw/2,w=Math.max(1,bw*.64);
+   s+=`<line x1="${cx}" x2="${cx}" y1="${Y(x[2])}" y2="${Y(x[3])}" stroke="${c}"/><rect x="${cx-w/2}" y="${Y(Math.max(x[1],x[4]))}" width="${w}" height="${Math.max(1,Math.abs(Y(x[1])-Y(x[4])))}" fill="${up?'#0f141b':c}" stroke="${c}"/>`
+    +`<rect x="${cx-w/2}" y="${CH-CPB-x[5]/vmax*CVH}" width="${w}" height="${x[5]/vmax*CVH}" fill="#8b949e" opacity="${hc===i?.75:.3}"/>`});
+  const tags=lines.map(([v,l,c,da])=>({v,l,c,da,y:Y(v)})).sort((a,b)=>a.y-b.y),spread=(g)=>{const y=tags.map(t=>t.y);for(let i=1;i<y.length;i++)if(y[i]-y[i-1]<g)y[i]=y[i-1]+g;return y},ty=spread(15),wy=spread(13);
+  tags.forEach((t,i)=>{s+=`<line x1="0" x2="${CW-CPR}" y1="${t.y}" y2="${t.y}" stroke="${t.c}" stroke-dasharray="${t.da}" stroke-width="1.2"/>`
+   +`<text x="4" y="${wy[i]-4}" fill="${t.c}" font-size="11" font-weight="600" style="paint-order:stroke;stroke:#0f141b;stroke-width:4px">${t.l}</text>`
+   +`<path d="M${CW-CPR-1} ${t.y}L${CW-CPR+5} ${ty[i]-7}H${CW-1}V${ty[i]+7}H${CW-CPR+5}Z" fill="${t.c}"/><text x="${CW-CPR+8}" y="${ty[i]+4}" fill="#0d1117" font-size="11" font-weight="700">${P(t.v)}</text>`});
+  if(hc!=null){const x=b[hc],cx=hc*bw+bw/2;s+=`<line x1="${cx}" x2="${cx}" y1="0" y2="${CH-CPB}" stroke="#8b949e" stroke-dasharray="3 3"/>`;
+   tip.innerHTML=`<b>${new Date(x[0]*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b><br>Open <b>${P(x[1])}</b> &nbsp; High <b>${P(x[2])}</b><br>Low <b>${P(x[3])}</b> &nbsp; Close <b>${P(x[4])}</b><br>Volume <b>${num(x[5])}</b> &nbsp; <span class="${cls(x[4]-x[1])}">${x[4]>=x[1]?'&#9650; +':'&#9660; '}${((x[4]/x[1]-1)*100).toFixed(2)}%</span>`;
+   tip.style.display='block';tip.style.left=(cx/CW>.6?cx/CW*100-27:cx/CW*100+2)+'%';tip.style.top='6px'}else tip.style.display='none';
+  box.innerHTML=s+'</svg>'}
+ function depth(){const B=d.book,box=$('d-depth'),tip=$('d-dtip');tip.style.display='none';
+  if(!B.bids.length||!B.asks.length){box.innerHTML='<div class="mut" style="padding:24px 6px">No live offers for this market right now.</div>';return}
+  if(!deep()){const bb=B.bids[0],ba=B.asks[0],q=(x,l,c)=>`<div class="sub" style="margin:0;border-top:2px solid ${c}"><div class="k"><span class="sw" style="background:${c}"></span>${l}</div><div class="v" style="font-size:20px">${P(x[0])}</div><div class="mut" style="font-size:12px">size on offer: ${num(x[1])}</div></div>`;
+   box.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${q(bb,'Best buy offer (bid)','#338ced')}${q(ba,'Best sell offer (ask)','#e76624')}</div>`;return}
+  const mid=B.mid;let bids=B.depth_bids,asks=B.depth_asks,half=Math.min(mid-bids[bids.length-1][0],asks[asks.length-1][0]-mid);
+  if(rng!=='all')half=Math.min(half,mid*rng/100);
+  bids=bids.filter(x=>x[0]>=mid-half*1.000001);asks=asks.filter(x=>x[0]<=mid+half*1.000001);
+  if(!bids.length||!asks.length||half<=0){box.innerHTML='<div class="mut" style="padding:24px 6px">No offers inside this range. Try a wider one.</div>';return}
+  const cb=[],ca=[];let sm=0;bids.forEach(x=>{sm+=x[1];cb.push([x[0],sm])});sm=0;asks.forEach(x=>{sm+=x[1];ca.push([x[0],sm])});
+  const ymax=Math.max(cb[cb.length-1][1],ca[ca.length-1][1])||1,x0=mid-half,x1=mid+half,PW=DW-DPR;
+  const X=v=>Math.max(0,Math.min(PW,(v-x0)/(x1-x0)*PW)),Y=v=>DH-DPB-(v/ymax)*(DH-DPB-24);
+  const step=c=>{let q=`M${X(c[0][0])} ${Y(0)}L${X(c[0][0])} ${Y(c[0][1])}`;for(let i=1;i<c.length;i++)q+=`L${X(c[i][0])} ${Y(c[i-1][1])}L${X(c[i][0])} ${Y(c[i][1])}`;return q};
+  const side=(c,edge,col)=>{const st=step(c),ty=Y(c[c.length-1][1]);return `<path d="${st}L${X(edge)} ${ty}L${X(edge)} ${Y(0)}Z" fill="${col}" opacity=".18"/><path d="${st}L${X(edge)} ${ty}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`};
+  let s=`<svg viewBox="0 0 ${DW} ${DH}" role="img" aria-label="Order book depth">`;
+  for(let i=0;i<=2;i++){const v=ymax*i/2;s+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21262d"/><text x="${PW+6}" y="${Y(v)+4}" fill="#8b949e" font-size="11">${num(v)}</text>`}
+  s+=side(cb,x0,'#338ced')+side(ca,x1,'#e76624')+`<line x1="${X(mid)}" x2="${X(mid)}" y1="16" y2="${DH-DPB}" stroke="#8b949e" stroke-dasharray="3 3"/>`;
+  s+=`<rect x="2" y="3" width="10" height="10" rx="2" fill="#338ced"/><text x="16" y="12" fill="#e6edf3" font-size="11">Buyers (bids)</text><rect x="${PW-12}" y="3" width="10" height="10" rx="2" fill="#e76624"/><text x="${PW-16}" y="12" text-anchor="end" fill="#e6edf3" font-size="11">Sellers (asks)</text>`;
+  s+=`<text x="0" y="${DH-5}" fill="#8b949e" font-size="11">${P(x0)}</text><text x="${X(mid)}" y="${DH-5}" text-anchor="middle" fill="#8b949e" font-size="11">middle ${P(mid)}</text><text x="${PW}" y="${DH-5}" text-anchor="end" fill="#8b949e" font-size="11">${P(x1)}</text>`;
+  if(d.position){const p=d.position;[['stop',p.stop,'#f85149'],['entry',p.entry,'#e6edf3'],['target',p.target,'#3fb950']].forEach(([l,v,c])=>{if(v>x0&&v<x1)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="28" y2="${DH-DPB}" stroke="${c}" stroke-dasharray="5 3"/><text x="${X(v)+3}" y="38" fill="#e6edf3" font-size="10" style="paint-order:stroke;stroke:#0f141b;stroke-width:3px">your ${l}</text>`})}
+  if(hd!=null&&hd<=PW){const pr=x0+hd/PW*(x1-x0),isBid=pr<mid;let cum=0;if(isBid){for(const c of cb){if(c[0]>=pr)cum=c[1];else break}}else{for(const c of ca){if(c[0]<=pr)cum=c[1];else break}}
+   s+=`<line x1="${hd}" x2="${hd}" y1="16" y2="${DH-DPB}" stroke="#e6edf3" stroke-dasharray="2 3"/><circle cx="${hd}" cy="${Y(cum)}" r="4" fill="${isBid?'#338ced':'#e76624'}" stroke="#0f141b" stroke-width="2"/>`;
+   tip.innerHTML=`<b>${P(pr)}</b> <span class="mut">(${((pr/mid-1)*100).toFixed(3)}% from the middle)</span><br><span class="sw" style="background:${isBid?'#338ced':'#e76624'}"></span>${isBid?'Buyers down to here':'Sellers up to here'}: <b>${num(cum)} ${esc(unit())}</b><br>worth about <b>${usd(cum*mid)}</b>`;
+   tip.style.display='block';tip.style.left=(hd/DW>.55?hd/DW*100-46:hd/DW*100+3)+'%';tip.style.top='22px'}
+  box.innerHTML=s+'</svg>'}
+ function ladder(){const B=d.book,box=$('d-ladder');if(!B.bids.length||!B.asks.length){box.innerHTML='';return}
+  const a=B.asks.slice(0,10),b=B.bids.slice(0,10),mx=Math.max(...a.map(x=>x[1]),...b.map(x=>x[1]))||1;
+  const r=(x,c)=>`<div class="r"><i style="width:${Math.max(1,x[1]/mx*100)}%;background:${c}"></i><span>${P(x[0])}</span><span>${num(x[1])}</span></div>`;
+  box.innerHTML=`<div class="r mut"><span>Price</span><span>Size</span></div><div class="k" style="margin:4px 6px 2px"><span class="sw" style="background:#e76624"></span>Sellers (asks)</div>`+a.slice().reverse().map(x=>r(x,'#e76624')).join('')
+   +`<div class="sp">gap between them: ${num(B.spread)} (${B.spread_pct<0.01?B.spread_pct.toFixed(4):B.spread_pct.toFixed(3)}%)</div><div class="k" style="margin:2px 6px"><span class="sw" style="background:#338ced"></span>Buyers (bids)</div>`+b.map(x=>r(x,'#338ced')).join('')}
+ function bstat(){const B=d.book,box=$('d-bstat');let h='';
+  if(B.near&&deep()){const bs=B.near.bid_share;h+=`<div style="margin-top:10px;font-size:12px" class="mut">Offers waiting within ${B.near.band_pct}% of the price</div>
+   <div style="display:flex;gap:2px;height:12px;margin:4px 0"><div style="width:${bs}%;background:#338ced;border-radius:3px 0 0 3px"></div><div style="flex:1;background:#e76624;border-radius:0 3px 3px 0"></div></div>
+   <div style="display:flex;justify-content:space-between;font-size:12px"><span>Buyers <b>${bs.toFixed(0)}%</b> <span class="mut">(${num(B.near.bid_size)} ${esc(unit())})</span></span><span>Sellers <b>${(100-bs).toFixed(0)}%</b> <span class="mut">(${num(B.near.ask_size)} ${esc(unit())})</span></span></div>`}
+  if(B.venue){const v=B.venue;h+=`<div class="note"><b>${esc(v.name)}</b>: best buy offer ${P(v.bid)}, best sell offer ${P(v.ask)}, a gap of ${v.spread_pct.toFixed(3)}%.</div>`}
+  if(d.position&&deep()){const p=d.position,short=p.side=='SHORT',lv=short?B.depth_asks.filter(x=>x[0]<=B.mid*1.001):B.depth_bids.filter(x=>x[0]>=B.mid*.999),sum=lv.reduce((a,x)=>a+x[1],0),ratio=sum/p.qty;
+   h+=`<div class="note">Closing your ${num(p.qty)} ${esc(unit())} means ${short?'buying from the sellers':'selling to the buyers'}. Offers within 0.10% of the price add up to ${num(sum)} ${esc(unit())}, ${ratio>=1?'about '+(ratio>=10?ratio.toFixed(0):ratio.toFixed(1))+' times your size':'less than your size, so a real exit would move the price'}.</div>`}
+  box.innerHTML=h}
+ function order(){const p=d.position,o=$('d-order');
+  const hist=d.history.length?`<h3 style="margin-top:14px">Past desk trades in ${esc(d.asset)}</h3><table><tr><th>Closed</th><th>Side</th><th>Why</th><th>P&amp;L</th></tr>`+d.history.map(c=>`<tr><td>${t(c.closed)}</td><td>${esc(c.side||'LONG')}</td><td>${esc(c.reason)}</td><td class="${cls(c.pnl)}">${usd(c.pnl,1)}</td></tr>`).join('')+'</table>':'';
+  const M=d.method,how=!d.tradable?' This coin is shown for its chart only. The desk does not trade it.':!M?'':M.hold?' The learning brake has this market on hold on the main desk: the method that auto uses here is clearly losing on real signals. The practice accounts still trade it with pretend money. To lift the hold, open Settings and set learning_brake = off, or choose a method for this market by name.':M.none?' The main desk does not trade this market (its method is set to none in Settings). The practice accounts still trade it with pretend money.':!M.on?' Trading in this market is switched off in Settings.'
+    :` The desk trades this market with ${esc(M.label)} on ${esc(M.bars)} bars${M.shorts?', and may also bet on a fall':''}.${M.next?' Next look: '+t(M.next)+'.':''}`;
+  if(!p){o.innerHTML=`<h3>Your order</h3><div class="mut">The desk has no open trade in ${esc(d.asset)} right now.${how}</div>`+hist;return}
+  const short=p.side=='SHORT',atStop=(short?-1:1)*(p.stop-p.entry)*p.qty,risk=Math.abs(atStop),moved=p.stop0!=null&&Math.abs(p.stop0-p.stop)>1e-9*Math.abs(p.stop),reward=Math.abs(p.target-p.entry)*p.qty,held=(Date.now()-new Date(p.opened))/1000,left=d.limits.max_hold_hours*3600-held;
+  const f=v=>Math.max(0,Math.min(1,(v-p.stop)/(p.target-p.stop)))*100,pe=f(p.entry),pn=f(p.live),away=v=>Math.abs(v/p.live-1)*100,fin=+p.fee_in||0,fout=d.limits.fee_pct/100*p.qty*p.live;
+  const B=d.broker,sim=p.mode!='ALPACA PAPER';let br='';
+  if(B){const od=B.order,ps=B.position;br='<h3 style="margin-top:14px">Alpaca\'s own record (paper account)</h3><div class="kv">'
+    +(od?`<span>Order</span><b title="${esc(od.id)}">${esc(String(od.id).slice(0,8))}… ${esc(od.status)}</b><span>Type</span><b>${esc(od.type)} ${esc(od.side)}, ${esc(od.time_in_force)}</b><span>Filled</span><b>${esc(od.filled_qty)} @ ${od.filled_avg_price?P(+od.filled_avg_price):'-'}</b><span>Filled at</span><b>${od.filled_at?t(od.filled_at):'-'}</b>`:'')
+    +(ps?`<span>Alpaca holds</span><b>${esc(ps.qty)} (${esc(ps.side)})</b><span>Alpaca's average entry</span><b>${P(+ps.avg_entry_price)}</b><span>Alpaca's open P&amp;L</span><b class="${cls(+ps.unrealized_pl)}">${usd(+ps.unrealized_pl,1)}</b>`:`<span>Alpaca position</span><b>${esc(B.position_error||'not found')}</b>`)+'</div>'}
+  else if(sim)br='<div class="note">This trade is simulated: it was filled at the live price when the desk decided, and there is no broker record. A real fill could differ a little.</div>';
+  o.innerHTML=`<h3>Your order<span class="tag ${short?'NOTE':'TRADE'}">${short?'SHORT: sold first, buys back later':'LONG: bought, sells later'}</span><span class="tag NO">${esc(p.mode)}</span></h3>
+   <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="mut">Open P&amp;L</span><b class="${cls(p.open_pnl)}" style="font-size:22px">${usd(p.open_pnl,1)}</b></div>
+   <div class="mut" style="font-size:12px;text-align:right">${p.r_now>=0?'+':''}${p.r_now.toFixed(2)} R &nbsp;(1 R is the amount put at risk)</div>
+   <div class="prog"><div style="position:absolute;left:${Math.min(pe,pn)}%;width:${Math.abs(pn-pe)}%;top:0;bottom:0;background:${p.open_pnl>=0?'#3fb950':'#f85149'};border-radius:5px"></div><i style="left:${pn}%"></i>
+    <span class="pl" style="left:${Math.max(10,Math.min(90,pn))}%;top:-19px;color:var(--txt);font-weight:600">now ${P(p.live)}</span>
+    <span class="pl" style="left:0;top:15px;transform:none">stop ${P(p.stop)}</span><span class="pl" style="left:${Math.max(30,Math.min(70,pe))}%;top:15px">entry ${P(p.entry)}</span><span class="pl" style="left:100%;top:15px;transform:translateX(-100%)">target ${P(p.target)}</span></div>
+   <div class="kv"><span>Size</span><b>${num(p.qty)} ${esc(unit())} &nbsp;(${usd(p.qty*p.entry)} at entry)</b>
+    <span>${moved?'Trailing stop':'Stop-loss'}</span><b>${P(p.stop)} &nbsp;(${away(p.stop).toFixed(2)}% away, ${atStop>=0&&moved?'locks in about':'loses about'} ${usd(risk)}${moved?'; it began at '+P(p.stop0):''})</b>
+    <span>Target</span><b>${P(p.target)} &nbsp;(${away(p.target).toFixed(2)}% away, gains about ${usd(reward)})</b>
+    <span>Method</span><b>${esc(d.limits.method||'-')} &nbsp;(${esc(d.limits.bar)} bars)</b>
+    <span>Opened</span><b>${t(p.opened)} &nbsp;(${dur(held)} ago)</b>
+    <span>Time limit</span><b>${left>0?'closes at the market price in '+dur(left):'due to close now'}</b>
+    <span>Watched</span><b>by the desk, every ${d.limits.stop_check_seconds} s</b>
+    ${fin+fout>0?`<span>Fees (estimate)</span><b>${fin>0?usd(fin)+' going in, ':''}about ${usd(fout)} coming out; not in the open P&amp;L above</b>`:''}</div>
+   <h3 style="margin-top:14px">The orders behind this trade</h3>
+   <table><tr><th>Order</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Entry: ${short?'sell':'buy'}</td><td>${P(p.entry)}</td><td>&#10003; filled ${t(p.opened)}</td></tr>
+    <tr><td>Stop-loss: ${short?'buy back':'sell'}</td><td>${P(p.stop)}</td><td>armed: ${esc(p.stop_at||'watched by the desk')}</td></tr>
+    <tr><td>Target: ${short?'buy back':'sell'}</td><td>${P(p.target)}</td><td>armed, watched by the desk</td></tr>
+    <tr><td>Time limit: ${short?'buy back':'sell'}</td><td>market</td><td>${left>0?'in '+dur(left):'due now'}</td></tr></table>`+br+hist}
+ function why(){const w=$('d-why'),x=d.decision;if(!x){w.innerHTML='<h3>How the agents decided</h3><div class="mut">The desk has not raised an idea in this market recently.</div>';return}
+  w.innerHTML=`<h3>How the agents decided<span class="mut" style="text-transform:none;letter-spacing:0">· ${t(x.ts)} · ${esc(x.direction||'')}</span><span class="tag ${x.outcome=='TRADE'?'TRADE':'NO'}" style="margin-left:auto">${x.outcome=='TRADE'?'TRADED':'NO TRADE'}</span></h3>`
+   +(x.verdicts||[]).map(v=>`<div class="vd"><b>${esc(v.agent)}</b><span>${vtag(v.verdict)}</span><span class="mut">${esc(v.why)}</span></div>`).join('')}
+ function trades(){const w=$('d-trades'),x=d.trades||[];if(!x.length){w.style.display='none';return}w.style.display='';
+  w.innerHTML='<h3>Latest trades in the market<span class="mut" style="text-transform:none;letter-spacing:0">· Coinbase</span></h3><table><tr><th>Time</th><th>Who moved</th><th>Price</th><th>Size</th></tr>'
+   +x.slice(0,12).map(r=>`<tr><td>${new Date(r.t).toLocaleTimeString()}</td><td>${r.side=='buy'?'&#9650; a buyer':'&#9660; a seller'}</td><td>${P(r.price)}</td><td>${num(r.size)}</td></tr>`).join('')+'</table>'}
+ return {open,stop,tf(k){tf=k;hc=null;load()},rng(k){rng=k;hd=null;if(d){head();depth()}}}})();
+/* ---------- settings editor: the owner's SETTINGS.ini, checked as he types, saved only when valid ---------- */
+const SET=(()=>{let S=null,on=false,orig='',base='',timer=null,seq=0,last=null,warned=false,savedAt='';
+ const HDR={'Content-Type':'application/json','X-Desk':'1'},ta=()=>$('s-text');
+ const dirty=()=>on&&!!ta()&&!ta().disabled&&ta().value!==orig;
+ const fail=m=>({ok:false,errors:[m],warnings:[],changes:[],notes:[],saved:false});
+ const running=()=>!D||!D.flow||D.flow.alive!==false;
+ async function post(action){const r=await fetch('/api/settings',{method:'POST',headers:HDR,body:JSON.stringify({action,text:ta().value,base})});
+  if(!r.ok)return fail(r.status==403?'The dashboard refused the request. Open this page as http://localhost:8765 and try again.':'The dashboard could not check the file (error '+r.status+').');return r.json()}
+ function gutter(errs){const lines=ta().value.split('\n').length,bad=new Set((errs||[]).map(e=>+(/^Line (\d+)/.exec(e)||[])[1]).filter(Boolean));
+  let h='';for(let i=1;i<=lines;i++)h+=(bad.has(i)?'<b>'+i+'</b>':i)+'\n';$('s-gut').innerHTML=h;$('s-gut').scrollTop=ta().scrollTop}
+ function goto(k){const L=ta().value.split('\n');let a=0;for(let i=0;i<k-1&&i<L.length;i++)a+=L[i].length+1;ta().focus();ta().setSelectionRange(a,a+(L[k-1]||'').length);
+  ta().scrollTop=Math.max(0,(k-6)*(parseFloat(getComputedStyle(ta()).lineHeight)||19));$('s-gut').scrollTop=ta().scrollTop}
+ function buttons(checking){const d=dirty(),bad=!!(last&&last.errors&&last.errors.length);
+  $('s-save').disabled=!d||!last||bad||!!checking;$('s-revert').disabled=!d;$('s-state').textContent=d?'· edited, not saved yet':S&&!S.exists?'· not created yet':'· same as the saved file'}
+ function show(j,checking){if(!checking)last=j;const d=dirty();let h='<h3>Check</h3>';
+  if(checking)h+='<div class="mut">Checking…</div>';
+  else if(!j)h+='<div class="mut">Nothing has been changed. Edit a value on the left: it is checked as you type, and nothing is saved until you press Save.</div>';
+  else if(j.errors&&j.errors.length)h+=`<div class="dn" style="font-weight:600;margin-bottom:4px">${j.errors.length} mistake${j.errors.length>1?'s':''}. Nothing can be saved until ${j.errors.length>1?'they are':'it is'} fixed.</div>`
+   +j.errors.map(e=>{const m=/^Line (\d+)/.exec(e);return `<div class="errl"${m?` data-line="${m[1]}" title="Go to line ${m[1]}"`:''}>${esc(e)}</div>`}).join('');
+  else{const ch=j.changes||[];
+   if(j.saved)h+=`<div class="okb">&#10003; Saved${savedAt?' at '+savedAt:''}.</div><div class="mut" style="margin:4px 0 6px">${running()?'The desk picks it up within a minute and writes the change to its log. No restart is needed.':'The desk loop is not running right now, so the change takes effect when the desk is started.'}</div>`
+    +(ch.length?'<div class="mut" style="margin-bottom:2px">What changed:</div>'+ch.map(x=>`<div class="chg">${esc(x)}</div>`).join(''):'');
+   else h+='<div class="okb">&#10003; No mistakes found.</div>'+(ch.length?'<div class="mut" style="margin:6px 0 2px">When you press Save, this changes:</div>'+ch.map(x=>`<div class="chg">${esc(x)}</div>`).join('')
+    :'<div class="mut" style="margin-top:6px">Every value is the same as the one in force now'+(d?', so saving only keeps your notes and layout.':'.')+'</div>');
+   h+=(j.notes||[]).concat(j.warnings||[]).map(x=>`<div class="note">${esc(x)}</div>`).join('')}
+  $('s-check').innerHTML=h;if(!checking){gutter(j&&j.errors);const n=j&&j.errors?j.errors.length:0;if(n&&!warned)$('s-msg').textContent=n+' mistake'+(n>1?'s':'')+' found. See the line numbers marked in red and the Check box.'}buttons(checking)}
+ async function check(){const my=++seq;if(!dirty()&&!(S&&S.errors.length)){show(null);return}show(null,true);
+  try{const j=await post('check');if(my===seq&&on)show(j)}catch(e){if(my===seq&&on)show(fail('The dashboard did not answer, so the file could not be checked.'))}}
+ function typed(){warned=false;$('s-msg').textContent='';clearTimeout(timer);gutter(last&&last.errors);$('s-save').disabled=true;$('s-revert').disabled=!dirty();
+  $('s-state').textContent=dirty()?'· edited, not saved yet':'· same as the saved file';timer=setTimeout(check,450)}
+ async function save(){if(!dirty())return;clearTimeout(timer);const my=++seq;$('s-save').disabled=true;$('s-msg').textContent='Saving…';
+  try{const j=await post('save');if(!on)return;$('s-msg').textContent=j.saved?'':'Not saved.';
+   if(j.saved){orig=ta().value;base=j.base||base;if(S)S.exists=true;savedAt=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+   if(my===seq)show(j);if(j.saved)refresh()}
+  catch(e){if(on){$('s-msg').textContent='Not saved: the dashboard did not answer.';buttons()}}}
+ function plan(){if(!on||!$('s-plan')||!D)return;const src=(D.settings||{}).source;
+  $('s-plan').innerHTML='<h3>In force right now</h3>'+planTable(D)+`<div class="note">${src=='file'?'These come from your settings file.':src=='last good'?'The file on disk has a mistake, so these are the last good settings.':'There is no settings file yet, so these are the built-in recommended values.'} "auto" means the method that tested best for that market.${(D.plan||[]).some(r=>r.none&&!r.hold)?' "Practice accounts only" means the main desk stays out of that market (its method is none), while the practice accounts still trade it with pretend money.':''}${(D.plan||[]).some(r=>r.hold)?' "On hold" means the learning brake has stopped new trades in that market on the main desk, because the method auto uses there is clearly losing on real signals. Set learning_brake = off under [learning], or name a method for that market, to lift it.':''}${running()?'':' The desk loop is not running, so nothing is looked at until it is started.'}</div>`}
+ function why(){const R=S.reasons||[];let sec='',h='<details class="why"><summary>Why I recommend each value</summary><table>';
+  R.forEach(([title,key,val,reason])=>{if(title!==sec){sec=title;h+=`<tr><th colspan="3">${esc(title)}</th></tr>`}h+=`<tr><td>${esc(key)}</td><td><b>${esc(val)}</b></td><td class="mut">${esc(reason)}</td></tr>`});
+  $('s-why').innerHTML=h+'</table><div class="note">Test results quoted here are estimates from replaying up to three years of past prices. They are not proof and do not predict the future.</div></details>'}
+ async function load(){const my=++seq;clearTimeout(timer);last=null;warned=false;
+  try{const r=await fetch('/api/settings',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(my!==seq||!on)return;S=j}
+  catch(e){if(my===seq&&on)$('s-check').innerHTML='<h3>Check</h3><div class="dn">The dashboard could not read the settings file. Close this and try again.</div>';return}
+  orig=S.exists?S.text:'';base=S.base;ta().value=S.text;ta().disabled=false;$('s-defaults').disabled=false;$('s-file').textContent=S.file||'SETTINGS.ini';
+  $('s-msg').textContent=S.exists?'':'There is no settings file yet. These are the recommended values; press Save to create it.';
+  why();plan();if(S.errors.length)show({errors:S.errors,changes:[],notes:[],warnings:[]});else if(dirty())check();else show(null)}
+ function open(){DET.stop();on=true;S=null;last=null;warned=false;
+  openSheet(`<div class="shead"><span class="big">Settings</span><span class="mut">the desk's one settings file, <span id="s-file">SETTINGS.ini</span></span><button class="x" data-close="1">Close &#10005;</button></div>
+   <div class="sgrid"><div><div class="sub"><h3>The settings file<span class="mut" id="s-state" style="text-transform:none;letter-spacing:0"></span></h3>
+     <div class="ed"><pre id="s-gut" aria-hidden="true"></pre><textarea id="s-text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" disabled aria-label="The text of the settings file"></textarea></div>
+     <div class="sbar"><button id="s-save" disabled title="Ctrl+S also saves">Save</button><button class="rb" id="s-revert" disabled>Undo my edits</button><button class="rb" id="s-defaults" disabled>Put back the recommended values</button><span id="s-msg" class="mut" style="font-size:12px"></span></div>
+     <div class="note">Change the value after an = sign, then press Save. Lines that start with ; are notes for you; the desk ignores them. A saved change is picked up within a minute, with no restart, and the file as it was is kept as a backup copy. A file with a mistake is never saved. Real-money trading cannot be switched on here.</div></div></div>
+    <div><div class="sub" id="s-check"><h3>Check</h3><div class="mut">Loading…</div></div><div class="sub" id="s-plan"></div><div class="sub" id="s-why"></div></div></div>`);
+  ta().addEventListener('input',typed);ta().addEventListener('scroll',()=>{$('s-gut').scrollTop=ta().scrollTop});
+  ta().addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='s'){e.preventDefault();if(!$('s-save').disabled)save()}});
+  $('s-save').addEventListener('click',save);$('s-revert').addEventListener('click',load);
+  $('s-defaults').addEventListener('click',()=>{if(S){ta().value=S.defaults;ta().scrollTop=0;typed()}});
+  $('s-check').addEventListener('click',e=>{const x=e.target.closest('[data-line]');if(x)goto(+x.dataset.line)});
+  load()}
+ function hold(){if(dirty()&&!warned){warned=true;$('s-msg').textContent='Your edits are not saved. Press Save to keep them, or close again to throw them away.';return true}return false}
+ return {open,hold,plan,stop(){on=false;clearTimeout(timer);seq++}}})();
+/* ---------- wiring ---------- */
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let x;
+ if(q('[data-close]')||e.target.id=='modal'){closeSheet();return}
+ if(x=q('[data-tf]')){DET.tf(x.dataset.tf);return}
+ if(x=q('[data-rng]')){DET.rng(x.dataset.rng);return}
+ if(x=q('[data-tfil]')){TAPE.set(x.dataset.tfil);return}
+ if(x=q('[data-asset]')){DET.open(x.dataset.asset);return}
+ if(x=q('[data-node]')){if(D)nodeView(x.dataset.node)}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet();
+ if((e.key=='Enter'||e.key==' ')&&e.target.dataset&&e.target.dataset.node&&D){e.preventDefault();nodeView(e.target.dataset.node)}});
+$('replay').addEventListener('click',()=>FLOW.replay());$('replay2').addEventListener('click',()=>FLOW.replay(1));$('tapereplay').addEventListener('click',()=>TAPE.replay());$('goalsave').addEventListener('click',setGoal);
+$('gaps').addEventListener('mousemove',e=>{if(e.target.closest('#gapwrap'))gapHover(e);else gapLeave()});$('gaps').addEventListener('mouseleave',gapLeave);
+$('setbtn').addEventListener('click',()=>{if(!PUB)SET.open()});$('setwarn').addEventListener('click',()=>{if(!PUB)SET.open()});$('setwarn').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();SET.open()}});
+/* ---------- the public copy: the newest snapshot the desk's computer sent to GitHub ---------- */
+const PG={at:null,age:null,err:'',back:0,busy:false};
+async function snap(){let r=null;
+ if(Date.now()>PG.back){try{r=await fetch(PUB.api,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-cache'});
+  if(r.status==403||r.status==429){PG.back=Date.now()+15*60e3;r=null}}catch(e){r=null}}   // GitHub's hourly allowance per visitor: use the plain copy for a while
+ if(!r||!r.ok)r=await fetch(PUB.raw+'?m='+Math.floor(Date.now()/60e3),{cache:'no-cache'});
+ if(r.status==404)throw new Error('none yet');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function pubAge(){if(!PG.at)return null;return Math.max(0,(Date.now()-new Date(PG.at))/1000)}
+function pubBar(){const b=$('pubbar');if(!b)return;const a=pubAge(),old=a!=null&&a>180;b.className='pubbar'+(old||PG.err?' old':'');
+ const when=PG.at?new Date(PG.at).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+ b.innerHTML='<b>Public copy of a paper trading desk:</b> pretend money, no real trades, not investment advice. '
+  +(PG.err=='none yet'?'Waiting for the first snapshot from the desk\'s computer.':PG.at?(old?'<b>No new snapshot for '+Math.round(a/60)+' minutes</b> (the desk\'s computer may be off): this is how things stood at '+esc(when)+'.'
+   :'Snapshot taken '+esc(when)+' ('+ago(PG.at)+'); a new one comes about every minute.')+(PG.err?' The last attempt to fetch a newer one failed.':''):'Could not fetch the snapshot.')
+  +' Times are in your own time zone. Prices and settings are not shown.'}
+function pubPrep(d){PG.at=(d.public||{}).at||d.now;const a=pubAge();
+ if(a!=null&&a>180&&d.flow){d.flow.alive=false;for(const k in d.flow.edges)d.flow.edges[k]=0}}   // an old snapshot: nothing is shown moving
+async function refresh(){if(PUB&&PG.busy)return;PG.busy=true;
+ try{if(PUB){D=await snap();PG.err='';pubPrep(D)}else{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)throw new Error(await r.text());D=await r.json()}}
+ catch(e){PG.busy=false;if(PUB){PG.err=e.message||'failed';pubBar();if(!D){$('status').className='pill bad';$('status').textContent=PG.err=='none yet'?'NO SNAPSHOT YET':'SNAPSHOT NOT REACHABLE'}return}
+  $('status').className='pill bad';$('status').textContent="DASHBOARD CAN'T READ DESK";return}
+ PG.busy=false;
+ for(const f of [()=>render(D),()=>FLOW.update(D),()=>TAPE.draw(),()=>SET.plan()]){try{f()}catch(e){console.error(e)}}
+ if(PUB){pubBar();const a=pubAge();if(a!=null&&a>180){$('status').className='pill bad';$('status').textContent='NO NEW SNAPSHOT'}}}
+if(PUB){document.body.classList.add('pub');document.querySelectorAll('.pubonly').forEach(e=>e.hidden=false);$('pubbar').style.display='block';
+ $('upd').textContent='public copy, refreshed every '+Math.round(PUB.every/60*10)/10+' min';
+ document.addEventListener('visibilitychange',()=>{const a=pubAge();if(!document.hidden&&(a==null||a>75))refresh()})}
+setInterval(()=>{document.querySelectorAll('.ago').forEach(e=>{e.textContent=ago(e.dataset.ts)});try{FLOW.second()}catch(e){}if(PUB)pubBar()},1000);
+refresh();setInterval(refresh,PUB?PUB.every*1000:5000);
+</script></body></html>
