@@ -35,6 +35,12 @@ button{background:#238636;color:#fff;border:0;border-radius:6px;padding:5px 12px
 .eqtip{position:absolute;pointer-events:none;background:#1c2128ee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;display:none;white-space:nowrap;z-index:4}
 .lg{cursor:pointer;margin-right:12px}.lg.off{opacity:.35;text-decoration:line-through}
 .fl{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.idg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:8px}@media(max-width:820px){.idg{grid-template-columns:minmax(0,1fr)}}
+.idf{display:grid;grid-template-columns:150px minmax(0,1fr) 52px 46px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.idf .idt{height:12px;background:#21262d;border-radius:0 4px 4px 0;border:0;padding:0;display:block}.idf .bar{height:12px;border-radius:0 4px 4px 0;opacity:1}.idf b{text-align:right;font-variant-numeric:tabular-nums}.idf i{font-style:normal;color:var(--mut);font-size:11px;text-align:right}
+.idr .bar{background:#6e7681}
+#ideas table td,#ideas table th{text-align:right;font-variant-numeric:tabular-nums}#ideas table td:first-child,#ideas table th:first-child{text-align:left}
+select.rb{padding:3px 6px;max-width:260px}
 /* ---- live map: the factory floor ---- */
 .maphead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.maphead h2{margin:0}
 .rp{font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.04em;color:#f2cc60;border:1px solid #6b5a1e;background:#2a2410;border-radius:99px;padding:2px 9px}
@@ -208,11 +214,12 @@ details.why td:first-child{white-space:nowrap}
 <div class="two">
  <div class="card"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
  <div style="display:grid;gap:14px;align-content:start">
-  <div class="card"><h2>Decision funnel (last 24 h)</h2><div id="funnel"></div></div>
   <div class="card"><h2>Safeguards</h2><div id="safe"></div></div>
   <div class="card"><h2>Strategy twins</h2><div id="twins"></div></div>
  </div>
 </div>
+<div class="card" style="min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Trade ideas and trades</h2>
+ <span style="margin-left:auto" id="idper"></span><select id="idacct" class="rb" aria-label="Account"></select></div><div id="ideas"></div></div>
 <div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Learning book: what really became of every signal</h2>
  <span class="mut" id="learnwhen" style="font-size:12px"></span><span class="tag NOTE" style="margin-left:auto" title="Every figure in this box is an estimate: pretend fills at the price when the signal came, with the assumed costs.">ESTIMATES</span></div><div id="learn"></div></div>
 <div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Arbitrage watch: the price gap between exchanges, after fees</h2>
@@ -248,7 +255,7 @@ function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-s
  const n=ly.length;if(n&&ly[n-1]>h-3){ly[n-1]=h-3;for(let i=n-2;i>=0;i--)ly[i]=Math.min(ly[i],ly[i+1]-11)}
  L.forEach((o,i)=>{s+=`<line x1="0" x2="${w-50}" y1="${o.y}" y2="${o.y}" stroke="${o.c}" stroke-dasharray="${o.l=='now'?'2 2':'5 3'}"/><line x1="${w-50}" x2="${w-45}" y1="${o.y}" y2="${ly[i]-3.5}" stroke="${o.c}"/><text x="${w-43}" y="${ly[i]}" fill="#c9d1d9" font-size="10">${o.l}</text>`});
  return s+'</svg>'}
-const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],col=i=>i<8?cols[i]:'#c9d1d9',dash=i=>i<8?'':['7 4','2 3','10 3 2 3','1 4','14 3 2 3 2 3'][(i-8)%5],key=i=>i<8?'&#9644;':'&#9476;';let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null;
+const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],col=i=>i<8?cols[i]:'#c9d1d9',dash=i=>i<8?'':['7 4','2 3','10 3 2 3','1 4','14 3 2 3 2 3','4 2 1 2 1 2'][(i-8)%6],key=i=>i<8?'&#9644;':'&#9476;';let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null;
  const R={'1H':3600e3,'1D':864e5,'1W':6048e5,'1M':2592e6,'ALL':0};
  function full(){const ts=ser.flat().map(p=>p[0]);return ts.length?[Math.min(...ts),Math.max(...ts,Date.now())]:[Date.now()-864e5,Date.now()]}
  function cur(){if(view)return view;const [a,b]=full();return range=='ALL'?[a,b]:[Math.max(a,b-R[range]),b]}
@@ -400,6 +407,42 @@ function gapsHtml(d){const G=d.gaps;if(!G)return '<div class="mut">Not available
  return s+`<div class="note">How to read this: every ${G.every} minutes the watch reads the prices of ${G.coins} coins on ${V.length} exchanges. A round trip means buying ${size} of a coin on one exchange and selling it at once on the other, at the offers that were really waiting, and paying both fees. ESTIMATES: a result above zero is not a trade that could have been made. The money would already have to be waiting on both exchanges, prices move while an order is on its way, and moving coins or dollars between exchanges afterwards costs time and fees that are not counted here. The watch only measures and places no trades. Its fees, trade size and switch are under [arbitrage] in Settings.${up<V.length?' An exchange that does not answer is simply left out of that check.':''}</div>`}
 function setWarn(d){const sw=$('setwarn'),S=d.settings||{},se=S.errors||[];if(PUB||!se.length){sw.style.display='none';return}
  sw.style.display='block';sw.textContent='The settings file has a mistake, so nothing in it was applied. The desk is still using the '+(S.source=='last good'?'last good settings':'built-in values')+'. '+se[0]+(se.length>1?' (and '+(se.length-1)+' more.)':'')+' Click here to fix it.'}
+const IDP=[['today','Today'],['7','7 days'],['30','30 days'],['all','All']],IDPL=Object.fromEntries(IDP);let idPer='all',idAcct='all';
+function idDays(I,per){const ks=new Set();Object.values(I.days).forEach(r=>Object.keys(r).forEach(k=>ks.add(k)));const all=[...ks].sort();
+ if(per=='all')return all;if(per=='today')return all.filter(k=>k==I.today);const n=+per,t=new Date(I.today+'T12:00:00Z');const from=new Date(t-((n-1)*864e5)).toISOString().slice(0,10);return all.filter(k=>k>=from&&k<=I.today)}
+function idSum(I,acct,dayset){const z={i:0,t:0,s:{},c:{},n:0,w:0,p:0},keys=acct=='all'?I.accounts.map(a=>a.key):[acct];const per={};
+ keys.forEach(k=>{const R=I.days[k]||{};dayset.forEach(day=>{const r=R[day];if(!r)return;const q=per[day]||(per[day]={i:0,t:0,n:0,w:0,p:0});
+  z.i+=r.i;z.t+=r.t;q.i+=r.i;q.t+=r.t;Object.entries(r.s||{}).forEach(([a,v])=>z.s[a]=(z.s[a]||0)+v);Object.entries(r.c||{}).forEach(([a,v])=>z.c[a]=(z.c[a]||0)+v);
+  if(r.n){z.n+=r.n;z.w+=r.w;z.p+=r.p;q.n+=r.n;q.w+=r.w;q.p+=r.p}})});return [z,per]}
+const pct=(a,b)=>b?(a/b*100<1&&a?(a/b*100).toFixed(1):Math.round(a/b*100))+'%':'-';
+const dayLbl=k=>new Date(k+'T12:00:00Z').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+function ideasHtml(d){const I=d.ideas;if(!I||I.error||!I.accounts)return '<div class="mut">'+(I&&I.error?'Could not count the ideas just now ('+esc(I.error)+').':'No counts yet.')+'</div>';
+ if(!I.accounts.some(a=>a.key==idAcct))idAcct='all';
+ const dayset=idDays(I,idPer),[z,per]=idSum(I,idAcct,dayset),acc=I.accounts.find(a=>a.key==idAcct),pretend=idAcct=='all'||(acc&&acc.pretend);
+ const span=idPer=='today'?'Today':idPer=='all'?(I.first?'Since '+dayLbl(I.first):'So far'):'Last '+IDPL[idPer].toLowerCase();
+ const who=idAcct=='all'?'all accounts (main desk and '+(I.accounts.length-1)+' practice twins)':acc?acc.label:'';
+ let s=`<div style="font-size:14px;margin-top:6px">${span}, ${esc(who)}: <b>${z.i.toLocaleString()}</b> trade idea${z.i==1?'':'s'}, <b>${z.t.toLocaleString()}</b> became trade${z.t==1?'':'s'} (${pct(z.t,z.i)}).`
+  +(z.n?` ${z.n} trade${z.n==1?'':'s'} closed: ${z.w} won, ${z.n-z.w} lost, <span class="${cls(z.p)}">${usd(z.p,1)}</span> after costs${pretend?' (practice twins: pretend money)':''}.`:' No trade closed in this period.')+'</div>';
+ if(!z.i)return s+'<div class="mut" style="margin-top:8px">No trade ideas in this period yet. The Scouts raise one each time a method&#39;s signal appears on a finished price bar.</div>';
+ let left=z.i;const steps=[['Trade ideas',z.i]];I.stages.forEach(a=>{left-=(z.s[a]||0);steps.push([a=='Executor'?'Orders placed':'Passed '+a,left])});steps[steps.length-1][0]='Became trades';steps[steps.length-1][1]=z.t;
+ const fbar=(lab,v,tot,note,c)=>`<div class="idf${c?' '+c:''}"><span>${esc(lab)}</span><div class="idt"><div class="bar" style="width:${Math.max(v?0.6:0,v/tot*100)}%"></div></div><b>${v.toLocaleString()}</b><i>${note}</i></div>`;
+ let f='<div><div class="mut" style="font-size:12px;margin-bottom:2px">The funnel: how many ideas got past each agent</div>'+steps.map(([l,v])=>fbar(l,v,z.i,pct(v,z.i))).join('')
+  +'<div class="mut" style="font-size:11px;margin-top:4px">Stopped by '+I.stages.map(a=>esc(a)+' '+(z.s[a]||0).toLocaleString()).join(', ')+'.</div></div>';
+ const top=Object.entries(z.c).sort((a,b)=>b[1]-a[1]),stopped=z.i-z.t,mx=top.length?top[0][1]:1;
+ let r='<div class="idr"><div class="mut" style="font-size:12px;margin-bottom:2px">Why ideas were stopped (most often first)</div>'+(top.length?top.slice(0,8).map(([k,v])=>fbar((I.labels||{})[k]||k,v,mx,pct(v,stopped))).join('')
+  +(top.length>8?`<div class="mut" style="font-size:11px">and ${top.length-8} more reason${top.length-8==1?'':'s'} (${top.slice(8).reduce((a,x)=>a+x[1],0)} times)</div>`:'')
+  +'<div class="mut" style="font-size:11px;margin-top:4px">The share is of the ideas stopped. One idea can be stopped for more than one reason.</div>':'<div class="mut">None stopped.</div>')+'</div>';
+ s+=`<div class="idg">${f}${r}</div>`;
+ const ds=Object.keys(per).sort().reverse();
+ if(ds.length>1||idPer!='today'&&ds.length)s+='<div class="mut" style="font-size:12px;margin:12px 0 2px">Day by day (New York time)</div><div style="overflow-x:auto"><table><tr><th>Day</th><th>Ideas</th><th>Became trades</th><th>Share</th><th>Trades closed</th><th>Won</th><th>Result after costs</th></tr>'
+  +ds.map(k=>{const q=per[k];return `<tr><td>${dayLbl(k)}</td><td>${q.i.toLocaleString()}</td><td>${q.t}</td><td class="mut">${pct(q.t,q.i)}</td><td>${q.n||'-'}</td><td>${q.n?q.w:'-'}</td><td class="${q.n?cls(q.p):''}">${q.n?usd(q.p,1):'-'}</td></tr>`}).join('')+'</table></div>';
+ return s+`<div class="mut" style="font-size:11px;margin-top:6px">Counted from each account's own log since its books started. A trade idea is a signal a Scout raised on a finished price bar; the four agents after it each check it, and only an idea that passes all of them becomes a trade. Results of simulated trades are estimates.</div>`}
+function ideasRender(d){const I=d.ideas||{};
+ $('idper').innerHTML=IDP.map(([k,l])=>`<button class="rb ${idPer==k?'on':''}" data-per="${k}">${l}</button>`).join('');
+ const sel=$('idacct'),opts=[['all','All accounts']].concat((I.accounts||[]).map(a=>[a.key,a.label])),sig=opts.map(o=>o.join(':')).join('|');
+ if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}
+ if(!opts.some(o=>o[0]==idAcct))idAcct='all';sel.value=idAcct;
+ const h=ideasHtml(d);if($('ideas').dataset.h!==h){$('ideas').dataset.h=h;$('ideas').innerHTML=h}}
 function dayTable(d){const r=d.days||[];if(!r.length)return '<div class="mut">No trade has closed yet.</div>';
  return '<table><tr><th>Day (New York time)</th><th>Trades closed</th><th>Won</th><th>Result after costs</th><th>Costs</th></tr>'+r.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.trades}</td><td>${x.wins}</td><td class="${cls(x.pnl)}">${usd(x.pnl,1)}</td><td class="mut">${usd(x.fees)}</td></tr>`).join('')
   +'</table><div class="mut" style="font-size:11px;margin-top:6px">Main desk only, by the day a trade closed. A trade that closed in pieces counts once. Results of simulated trades are estimates.</div>'}
@@ -416,8 +459,7 @@ function render(d){
  EQ.update(['Main desk',...d.twins.map(x=>x.label)],[d.curve,...d.twins.map(x=>x.curve)],d.start);
  $('pos').innerHTML=d.positions.length?d.positions.map(posCard).join(''):'<div class="card mut">No open positions right now. The desk is watching for setups.</div>';
  $('feed').innerHTML=d.feed.slice(0,120).map(feedRow).join('')||'<div class="mut">Nothing yet.</div>';
- const fm=Math.max(1,...Object.values(d.funnel));$('funnel').innerHTML=Object.entries(d.funnel).map(([k,v])=>`<div class="fl"><span>${esc(k)}</span><div class="bar" style="width:${v/fm*100}%"></div><b>${v}</b></div>`).join('')
-  +(Object.keys(d.killers).length?'<div class="mut" style="font-size:12px;margin-top:6px">Stopped by: '+Object.entries(d.killers).map(([k,v])=>esc(k)+' '+v).join(', ')+'</div>':'');
+ ideasRender(d);
  $('safe').innerHTML=safeTable(d);$('twins').innerHTML=twinTable(d);
  const lh=learnHtml(d);if($('learn').dataset.h!==lh){$('learn').dataset.h=lh;$('learn').innerHTML=lh}$('learnwhen').textContent=learnWhen(d);
  const gh=gapsHtml(d);if($('gaps').dataset.h!==gh){$('gaps').dataset.h=gh;$('gaps').innerHTML=gh}$('gapwhen').textContent=gapWhen(d);
@@ -647,7 +689,7 @@ const ABOUT={feeds:'Prices come from two independent sources wherever possible, 
  risk:'Risk enforces the limits from your settings file in code: risk per trade, the number of open positions, the number of trades the same way in one market, the daily loss halt, the size cap and the number of new trades a day. It may only shrink a trade, never enlarge it.',
  exec:'The Executor places the order on the Alpaca paper account, or simulates the fill at the live price where Alpaca cannot take the trade. It never trades real money.',
  watch:'The stop watch checks every open trade against its stop-loss and target, every few seconds while a trade is open, and closes the trade when either is reached or the time limit runs out. For a trade that is really at Alpaca (a paper order) the same stop also rests at Alpaca as a stop order, which still works when this computer is off: for stocks, gold and silver it covers whole shares and works in regular market hours only (Alpaca\'s rules), and for coins it is a stop-limit order. Pretend trades (bets on a fall in coins, forex, every practice account) have nothing at Alpaca, so only this check guards them.',
- twins:'Each twin is a practice account that trades one method, on the same prices as the desk, with pretend money only. The dip-buying twin trades stocks, gold and silver only, and the earnings and momentum twins trade single stocks only. Twin L trades coins only and is counted as if its trades were made on a futures exchange of the kind open to people outside the US: a lower fee, plus the funding that futures traders pay each other while a trade is open (an ESTIMATE; no order goes anywhere). The others trade every market. Together they show how each method is really doing, so the choice of method rests on evidence.',
+ twins:'Each twin is a practice account that trades one method, on the same prices as the desk, with pretend money only. The dip-buying twin trades stocks, gold and silver only, and the earnings and momentum twins trade single stocks only. Twin L trades coins only and is counted as if its trades were made on a futures exchange of the kind open to people outside the US: a lower fee, plus the funding that futures traders pay each other while a trade is open (an ESTIMATE; no order goes anywhere). Twin M trades the 15-minute method of Twin D with three checks switched off (the RSI, weak-volume and market-mood checks), to show whether those checks pay. The others trade every market. Together they show how each method is really doing, so the choice of method rests on evidence.',
  logger:'The Logger writes every decision, fill, exit and alert to a log that cannot be quietly edited: each line is chained to the one before it. It also keeps the learning book: every signal the methods raise, taken or not, followed with pretend money to its result.',
  safety:'The safety net restarts the desk if it crashes, compares its books with Alpaca, keeps it out of the market around big news and earnings, and alerts your phone when something needs you. After every restart it settles any order that was in flight and checks each open trade at the price now, before it looks for anything new.'};
 const GOOD=new Set(['PASS','APPROVE','FILLED','PROPOSE']);
@@ -937,5 +979,7 @@ if(PUB){document.body.classList.add('pub');document.querySelectorAll('.pubonly')
  $('upd').textContent='public copy, refreshed every '+Math.round(PUB.every/60*10)/10+' min';
  document.addEventListener('visibilitychange',()=>{const a=pubAge();if(!document.hidden&&(a==null||a>75))refresh()})}
 setInterval(()=>{document.querySelectorAll('.ago').forEach(e=>{e.textContent=ago(e.dataset.ts)});try{FLOW.second()}catch(e){}if(PUB)pubBar()},1000);
+$('idper').addEventListener('click',e=>{const k=e.target.dataset.per;if(k&&D){idPer=k;ideasRender(D)}});
+$('idacct').addEventListener('change',e=>{idAcct=e.target.value;if(D)ideasRender(D)});
 refresh();setInterval(refresh,PUB?PUB.every*1000:5000);
 </script></body></html>
