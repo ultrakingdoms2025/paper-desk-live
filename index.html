@@ -33,12 +33,13 @@ input{background:#0d1117;color:var(--txt);border:1px solid var(--line);border-ra
 button{background:#238636;color:#fff;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
 .rb{background:#21262d;color:var(--txt);border:1px solid var(--line);padding:3px 9px;margin-left:3px;border-radius:5px;font-size:12px}.rb.on{background:#1f6feb;border-color:#1f6feb}
 .eqtip{position:absolute;pointer-events:none;background:#1c2128ee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;display:none;white-space:nowrap;z-index:4}
-.lg{cursor:pointer;margin-right:12px}.lg.off{opacity:.35;text-decoration:line-through}
+.lg{cursor:pointer;margin-right:14px;display:inline-block;white-space:nowrap;line-height:1.9}.lg.off{opacity:.35;text-decoration:line-through}
 .fl{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
 .idg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:8px}@media(max-width:820px){.idg{grid-template-columns:minmax(0,1fr)}}
 .idf{display:grid;grid-template-columns:150px minmax(0,1fr) 52px 46px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
 .idf .idt{height:12px;background:#21262d;border-radius:0 4px 4px 0;border:0;padding:0;display:block}.idf .bar{height:12px;border-radius:0 4px 4px 0;opacity:1}.idf b{text-align:right;font-variant-numeric:tabular-nums}.idf i{font-style:normal;color:var(--mut);font-size:11px;text-align:right}
 .idr .bar{background:#6e7681}
+table.obs td,table.obs th{white-space:nowrap}table.obs tr.og td{padding-top:10px;border-bottom:1px solid var(--line)}
 #ideas table td,#ideas table th{text-align:right;font-variant-numeric:tabular-nums}#ideas table td:first-child,#ideas table th:first-child{text-align:left}
 select.rb{padding:3px 6px;max-width:260px}
 /* ---- live map: the factory floor ---- */
@@ -198,6 +199,7 @@ details.why td:first-child{white-space:nowrap}
   <span class="bl"><i class="pp"></i>a parcel is real work on its way: one idea, plan, order or log entry each, or a batch of prices</span><span>The bin beside a robot takes what that station turns down.</span></div>
 </div>
 <div><h2>Open positions (live) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click one for its chart, order book and order details</span></h2><div class="grid" id="pos" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"></div></div>
+<div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Open trades by strategy</h2><span class="mut" id="obssum" style="font-size:12px"></span></div><div id="obs"></div></div>
 <div class="card"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Today's goal</h2>
  <span id="goaltxt" class="mut"></span><span style="margin-left:auto" class="mut own">Set daily goal $ <input id="goalin" type="number" min="1" step="50"> <button id="goalsave">Save</button> <span id="goalmsg" style="font-size:12px"></span></span></div>
  <div style="position:relative"><div class="goal" id="goalbar"></div></div>
@@ -255,7 +257,7 @@ function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-s
  const n=ly.length;if(n&&ly[n-1]>h-3){ly[n-1]=h-3;for(let i=n-2;i>=0;i--)ly[i]=Math.min(ly[i],ly[i+1]-11)}
  L.forEach((o,i)=>{s+=`<line x1="0" x2="${w-50}" y1="${o.y}" y2="${o.y}" stroke="${o.c}" stroke-dasharray="${o.l=='now'?'2 2':'5 3'}"/><line x1="${w-50}" x2="${w-45}" y1="${o.y}" y2="${ly[i]-3.5}" stroke="${o.c}"/><text x="${w-43}" y="${ly[i]}" fill="#c9d1d9" font-size="10">${o.l}</text>`});
  return s+'</svg>'}
-const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],col=i=>i<8?cols[i]:'#c9d1d9',dash=i=>i<8?'':['7 4','2 3','10 3 2 3','1 4','14 3 2 3 2 3','4 2 1 2 1 2'][(i-8)%6],key=i=>i<8?'&#9644;':'&#9476;';let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null;
+const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],col=i=>i<8?cols[i]:cols[1+(i-8)%7],dash=i=>i<8?'':'6 3',key=i=>`<svg width="22" height="8" style="display:inline;vertical-align:middle;width:22px"><line x1="1" x2="21" y1="4" y2="4" stroke="${col(i)}" stroke-width="${i?2:3}"${dash(i)?' stroke-dasharray="'+dash(i)+'"':''}/></svg>`;let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null;
  const R={'1H':3600e3,'1D':864e5,'1W':6048e5,'1M':2592e6,'ALL':0};
  function full(){const ts=ser.flat().map(p=>p[0]);return ts.length?[Math.min(...ts),Math.max(...ts,Date.now())]:[Date.now()-864e5,Date.now()]}
  function cur(){if(view)return view;const [a,b]=full();return range=='ALL'?[a,b]:[Math.max(a,b-R[range]),b]}
@@ -268,11 +270,12 @@ const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d2
   if(!vis.flat().length)s+=`<text x="20" y="40" fill="#8b949e">No data in this time range yet.</text>`;
   if(hover!=null){const hx=X(hover);s+=`<line x1="${hx}" x2="${hx}" y1="0" y2="${H-20}" stroke="#8b949e" stroke-dasharray="3 3"/>`;let tip=`<b>${new Date(hover).toLocaleString()}</b>`;
    vis.forEach((p,i)=>{if(!p.length)return;let best=p[0];p.forEach(q=>{if(Math.abs(q[0]-hover)<Math.abs(best[0]-hover))best=q});s+=`<circle cx="${X(best[0])}" cy="${Y(best[1])}" r="4" fill="${col(i)}" stroke="#161b22" stroke-width="2"/>`;
-    tip+=`<br><span style="color:${col(i)}">${key(i)}</span> <b>${usd(best[1])}</b> <span class="${cls(best[1]-base)}">(${usd(best[1]-base,1)})</span> <span class="mut">${esc(names[i])}</span>`});
+    tip+=`<br>${key(i)} <b>${usd(best[1])}</b> <span class="${cls(best[1]-base)}">(${usd(best[1]-base,1)})</span> <span class="mut">${esc(names[i])}</span>`});
    const tp=$('eqtip');tp.innerHTML=tip;tp.style.display='block';tp.style.left=Math.min(hx/W*100,70)+'%';tp.style.top='8px'}else $('eqtip').style.display='none';
   $('eqchart').innerHTML=s+'</svg>';
   $('ranges').innerHTML=Object.keys(R).map(k=>`<button class="rb ${!view&&range==k?'on':''}" data-range="${k}">${k}</button>`).join('');
-  $('legend').innerHTML=names.map((n,i)=>`<span class="lg ${hidden[i]?'off':''}" data-lg="${i}"><span style="color:${col(i)}">${key(i)}</span> ${esc(n)}</span>`).join('')}
+  $('legend').innerHTML=names.map((n,i)=>{const l=(ser[i]||[]).slice(-1)[0];return `<span class="lg ${hidden[i]?'off':''}" data-lg="${i}">${key(i)} ${esc(n)}${l?` <b class="${cls(l[1]-base)}">${usd(l[1])}</b>`:''}</span>`}).join('')
+   +'<div style="margin-top:4px">An account that has not traded yet stays on the starting line, so those lines lie on top of each other. Its line moves once it holds a trade.</div>'}
  const el=()=>$('eqwrap');const tAt=e=>{const r=el().getBoundingClientRect(),[t0,t1]=cur();return t0+(t1-t0)*Math.min(1,(e.clientX-r.left)/(r.width*(W-PR)/W))};
  setTimeout(()=>{const w=el();w.addEventListener('wheel',e=>{e.preventDefault();const [t0,t1]=cur(),c=tAt(e),f=e.deltaY>0?1.25:0.8;view=[c-(c-t0)*f,c+(t1-c)*f];draw()},{passive:false});
   w.addEventListener('mousedown',e=>{drag={x:e.clientX,v:cur()}});window.addEventListener('mouseup',()=>drag=null);
@@ -293,7 +296,7 @@ function safeTable(d){const cushion=d.halt_pct+d.day_pnl_pct,rc=d.recon||{},R=d.
   <tr><td>Time the desk was off (last 24 h)</td><td>${O.n?dur(O.seconds)+' in '+O.n+' stretch'+(O.n>1?'es':''):'none'}</td></tr>
   <tr><td>Next big news (no trades near it)</td><td>${d.upcoming.map(u=>esc(u.name)+' '+esc(u.at)).join('<br>')||'none listed'}</td></tr>
   <tr><td>Earnings blackout</td><td>${d.earnings.map(e=>esc(e[0])+' '+esc(e[1].slice(5))).join(', ')||'none soon'}</td></tr></table>`}
-function twinTable(d){return '<table><tr><th>Twin</th><th>Value</th><th>Trades</th><th>Win</th></tr>'+d.twins.map(x=>{const s=x.stats;return `<tr><td title="${esc(x.about)}">${esc(x.label)}${x.in_use?' <span class="tg" style="background:#1d2d4a;color:#58a6ff;margin-left:2px">IN USE ON THE DESK</span>':''}</td><td class="${s?cls(s.pnl):''}">${s?usd(s.equity):'starting'}</td><td>${s?s.trades:'-'}</td><td>${s&&s.win_rate!=null?Math.round(s.win_rate)+'%':'-'}</td></tr>`}).join('')+'</table>'}
+function twinTable(d){return '<table><tr><th>Twin</th><th>Value</th><th>Open</th><th>Closed</th><th>Win</th></tr>'+d.twins.map(x=>{const s=x.stats,o=(x.open||[]).length;return `<tr><td title="${esc(x.about)}">${esc(x.label)}${x.in_use?' <span class="tg" style="background:#1d2d4a;color:#58a6ff;margin-left:2px">IN USE ON THE DESK</span>':''}</td><td class="${s?cls(s.pnl):''}">${s?usd(s.equity):'not started'}</td><td>${o?o:'-'}</td><td>${s?s.trades:'-'}</td><td>${s&&s.win_rate!=null?Math.round(s.win_rate)+'%':'-'}</td></tr>`}).join('')+'</table><div class="mut" style="font-size:11px;margin-top:4px">Value includes open trades. "Not started": the account has not looked at a market yet (the stock-only twins look first at 9:35 AM New York time).</div>'}
 function planTable(d){const P=d.plan||[];if(!P.length)return '<div class="mut">Not available yet.</div>';
  return '<table><tr><th>Market</th><th>Method</th><th>Bars</th><th title="Betting on a fall">Shorts</th><th>Last look</th><th>Next look</th></tr>'+P.map(r=>`<tr><td>${esc(r.name)} <span class="mut">(${r.markets})</span></td><td>${r.on?esc(r.method)+(r.auto?' <span class="mut">(auto)</span>':''):r.hold?'<span class="tag ALERT" title="The learning brake has stopped new trades here on the main desk: the method auto uses in this market is clearly losing on real signals. The practice accounts still trade it with pretend money.">&#10007; ON HOLD</span><span class="mut">by the learning brake</span>':r.none?'<span class="mut" title="The main desk does not trade this market: its method is set to none. The practice accounts still trade it with pretend money.">practice accounts only</span>'+(r.auto?' <span class="mut">(auto)</span>':''):'<span class="mut">switched off</span>'}</td><td>${r.on?esc(r.bars):'-'}</td><td>${r.on?(r.shorts?'allowed':'off'):'-'}</td><td style="white-space:nowrap">${r.last?ago(r.last):'-'}</td><td style="white-space:nowrap">${r.next?t(r.next):'-'}</td></tr>`).join('')+'</table>'}
 /* ---------- learning book ---------- */
@@ -443,6 +446,19 @@ function ideasRender(d){const I=d.ideas||{};
  if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}
  if(!opts.some(o=>o[0]==idAcct))idAcct='all';sel.value=idAcct;
  const h=ideasHtml(d);if($('ideas').dataset.h!==h){$('ideas').dataset.h=h;$('ideas').innerHTML=h}}
+function openByStrategy(d){const groups=[{label:'Main desk',pretend:false,open:d.positions||[],main:true}].concat((d.twins||[]).map(x=>({label:x.label,pretend:true,open:x.open||[]})));
+ const busy=groups.filter(g=>g.open.length),idle=groups.filter(g=>!g.open.length),n=busy.reduce((a,g)=>a+g.open.length,0);
+ const tot=g=>g.open.reduce((a,p)=>a+(p.open_pnl||0),0),all=busy.reduce((a,g)=>a+tot(g),0);
+ const sum=n?`${n} open trade${n==1?'':'s'} in ${busy.length} account${busy.length==1?'':'s'}, open result ${usd(all,1)}`:'';
+ if(!n)return [sum,'<div class="mut">No account holds a trade right now. Trades show here from the moment they open; the results tape shows them once they close.</div>'];
+ let s='<div style="overflow-x:auto"><table class="obs"><tr><th>Market</th><th>Side</th><th>Opened</th><th>Size</th><th>Entry</th><th>Stop</th><th>Target</th>'+(PUB?'':'<th>Price</th>')+'<th>Open result</th></tr>';
+ busy.forEach(g=>{const v=tot(g);s+=`<tr class="og"><td colspan="${PUB?8:9}"><b>${esc(g.label)}</b> <span class="mut">&middot; ${g.open.length} open &middot; </span><b class="${cls(v)}">${usd(v,1)}</b> <span class="mut">${g.main?'(paper orders at Alpaca where it says so)':'(pretend money)'}</span></td></tr>`;
+  g.open.forEach(p=>{const live=g.main?p.live:p.last;s+=`<tr data-asset="${esc(p.asset)}" style="cursor:pointer" title="Open ${esc(p.asset)}"><td><b>${esc(p.asset)}</b></td><td>${esc((p.side||'').toLowerCase())}</td><td class="mut">${p.opened?t(p.opened):'-'}</td><td>${num(+p.qty)}</td><td>${px2(p.entry,p.class)}</td><td>${px2(p.stop,p.class)}</td><td>${px2(p.target,p.class)}</td>`
+   +(PUB?'':`<td title="${g.main?'Live price':'Price at this account&#39;s last check'+(p.last_at?' ('+t(p.last_at)+')':'')}">${px2(live,p.class)}</td>`)+`<td class="${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</td></tr>`})});
+ s+='</table></div>';
+ if(idle.length)s+=`<div class="mut" style="font-size:12px;margin-top:6px">Nothing open: ${idle.map(g=>esc(g.label.split(':')[0])).join(', ')}.</div>`;
+ s+=`<div class="mut" style="font-size:11px;margin-top:4px">The main desk's trades are valued at the live price${PUB?'':''}; a practice twin's at the price of its own last check, every few minutes. An open result counts no exit costs yet. The results tape lists a trade once it has closed.</div>`;
+ return [sum,s]}
 function dayTable(d){const r=d.days||[];if(!r.length)return '<div class="mut">No trade has closed yet.</div>';
  return '<table><tr><th>Day (New York time)</th><th>Trades closed</th><th>Won</th><th>Result after costs</th><th>Costs</th></tr>'+r.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.trades}</td><td>${x.wins}</td><td class="${cls(x.pnl)}">${usd(x.pnl,1)}</td><td class="mut">${usd(x.fees)}</td></tr>`).join('')
   +'</table><div class="mut" style="font-size:11px;margin-top:6px">Main desk only, by the day a trade closed. A trade that closed in pieces counts once. Results of simulated trades are estimates.</div>'}
@@ -461,6 +477,7 @@ function render(d){
  $('feed').innerHTML=d.feed.slice(0,120).map(feedRow).join('')||'<div class="mut">Nothing yet.</div>';
  ideasRender(d);
  $('safe').innerHTML=safeTable(d);$('twins').innerHTML=twinTable(d);
+ {const [os,oh]=openByStrategy(d);$('obssum').textContent=os;if($('obs').dataset.h!==oh){$('obs').dataset.h=oh;$('obs').innerHTML=oh}}
  const lh=learnHtml(d);if($('learn').dataset.h!==lh){$('learn').dataset.h=lh;$('learn').innerHTML=lh}$('learnwhen').textContent=learnWhen(d);
  const gh=gapsHtml(d);if($('gaps').dataset.h!==gh){$('gaps').dataset.h=gh;$('gaps').innerHTML=gh}$('gapwhen').textContent=gapWhen(d);
  $('days').innerHTML=dayTable(d);$('fills').textContent=d.fill_line||'';
@@ -674,9 +691,9 @@ const TAPE=(()=>{let filter='All',seen=null,sig='';
  function draw(replay){if(!D)return;const R=D.results,rows=R.rows.filter(r=>filter=='All'||(filter=='Desk'?r.who=='Desk':r.who!='Desk'));
   const s=filter+rows.map(key).join(',');
   if(replay||s!==sig){sig=s;$('tapelist').innerHTML=rows.length?rows.map((r,i)=>row(r,i,replay||(seen&&!seen.has(key(r))))).join('')
-    :'<div class="mut" style="font-size:12px">No closed trades here yet. Results from the desk and its twins pop in as they happen.</div>';
+    :'<div class="mut" style="font-size:12px">No closed trades here yet. A trade appears on the tape when it closes; trades still open are under "Open trades by strategy".</div>';
    seen=new Set(R.rows.map(key))}
-  const set=(id,v)=>{$(id).textContent=usd(v,1);$(id).className=cls(v)};set('tt-desk',R.desk_total);set('tt-twin',R.twin_total);set('tt-open',D.open_pnl);
+  const set=(id,v)=>{$(id).textContent=usd(v,1);$(id).className=cls(v)};set('tt-desk',R.desk_total);set('tt-twin',R.twin_total);set('tt-open',D.open_pnl+(D.twins_open_pnl||0));$('tt-open').title='Main desk '+usd(D.open_pnl,1)+', practice twins '+usd(D.twins_open_pnl||0,1)+' (pretend money). The trades are listed under Open trades by strategy.';
   $('tfil').innerHTML=['All','Desk','Twins'].map(f=>`<button class="rb ${f==filter?'on':''}" data-tfil="${f}">${f}</button>`).join('')}
  return {draw,set(f){filter=f;draw()},replay(){draw(true)}}})();
 /* ---------- pop-up sheet ---------- */
