@@ -260,6 +260,13 @@ table.obs td.n,table.obs th.n{text-align:right}
 table.obs tr[data-asset] td{transition:background .15s,box-shadow .15s}table.obs tr[data-asset]:hover td{background:rgba(88,166,255,.13)}
 table.obs tr[data-asset]:hover td:first-child{box-shadow:inset 3px 0 0 #58a6ff}
 table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
+/* equal heights, the chart window, remembered choices (2026-12-10 4:04 PM ET) */
+.duo{align-items:stretch}#sec-goal,#sec-eq{display:flex;flex-direction:column}
+#eqwrap{flex:1 1 auto;min-height:var(--eqh,170px)}#eqchart{position:absolute;inset:0}#eqchart svg{position:absolute;left:0;top:0}
+#goalhist{flex:1 1 auto;display:flex;flex-direction:column}#goalhist .ghw{flex:1 1 auto;display:flex;flex-direction:column}#goalhist .gh{flex:1 1 auto;height:auto;min-height:104px}
+.chartonly header,.chartonly .tape,.chartonly .pubbar,.chartonly .banner,.chartonly main>*:not(.duo),.chartonly #sec-goal,.chartonly .totop,.chartonly #eqpopout{display:none!important}
+.chartonly main{padding:10px;height:100vh;grid-template-rows:minmax(0,1fr)}.chartonly .duo{display:block;height:100%;opacity:1;transform:none}.chartonly #sec-eq{height:100%}
+.chartonly #eqwrap{cursor:crosshair}.chartonly #legend{max-height:26vh;overflow:auto}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div class="hrow"><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
@@ -277,11 +284,11 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
  <div id="goalhist"></div>
  <div class="mut" style="font-size:12px">The goal is a scoreboard only. The desk never takes more risk to reach it. Left of zero runs down to the daily loss halt.</div></div>
 <div class="card" id="sec-eq" style="min-width:0"><div class="eqbar"><h2 style="margin:0">Account value</h2><span class="mut" style="font-size:12px">main desk vs strategy twins</span>
- <span style="margin-left:auto" id="ranges"></span><span class="seg"><button id="eqzin" title="Zoom in">+</button><button id="eqzout" title="Zoom out">&minus;</button></span><button class="rb" id="eqreset" title="Reset zoom">&#8634;</button>
+ <span style="margin-left:auto" id="ranges"></span><span class="seg"><button id="eqzin" title="Zoom in">+</button><button id="eqzout" title="Zoom out">&minus;</button></span><button class="rb" id="eqreset" title="Reset zoom">&#8634;</button><button class="rb" id="eqpopout" title="Open the graph in its own window, which you can resize">&#10697; Window</button>
  <span style="position:relative"><button class="rb" id="eqopt" aria-expanded="false" aria-controls="eqpop" title="Chart style, size and which lines to show">&#9881; Chart</button><div class="eqpop" id="eqpop"></div></span></div>
- <div id="eqwrap" style="position:relative;cursor:crosshair;user-select:none"><div id="eqchart"></div><div id="eqtip" class="eqtip"></div><div class="eqhint" id="eqhint"><span>Click the chart first (or hold Ctrl) to zoom with the mouse wheel</span></div></div>
+ <div id="eqwrap" style="position:relative;cursor:crosshair;user-select:none"><div id="eqchart"></div><div id="eqtip" class="eqtip"></div><div class="eqhint" id="eqhint"><span>Hold Ctrl and scroll to zoom here, or click the chart to open it in its own window</span></div></div>
  <div id="legend" class="mut" style="font-size:12px"></div>
- <div class="mut" style="font-size:11px">Click the chart, then scroll to zoom (or hold Ctrl); drag to pan; hover for values; click a name to hide or show its line.</div></div>
+ <div class="mut" style="font-size:11px">Click the chart to open it in its own window (drag its edges to resize it); hold Ctrl and scroll to zoom here; drag to pan; hover for values; click a name to hide or show its line. Your choices are remembered in this browser.</div></div>
 </div>
 <div class="card" id="sec-flow">
  <div class="maphead"><h2>Live flow: who is doing what, right now</h2><span class="mut" id="scaninfo" style="font-size:12px"></span><span class="rp" id="rpl" hidden></span>
@@ -334,6 +341,9 @@ const dur=s=>s<90?Math.round(s)+' s':s<5400?Math.round(s/60)+' min':s<172800?(s/
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PUB=window.DESK_PUBLIC||null;   // set only in the public copy on GitHub Pages
 let D=null;
+const UI=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('deskUI')||'{}')||{}}catch(e){o={}}
+ return {get:(k,d)=>Object.prototype.hasOwnProperty.call(o,k)?o[k]:d,set(k,v){o[k]=v;try{localStorage.setItem('deskUI',JSON.stringify(o))}catch(e){}}}})();   // kept in this browser between visits
+const CHARTONLY=new URLSearchParams(location.search).get('chart')=='1';   // the account value graph in its own window
 function tile(k,v,sub,c){return `<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="mut" style="font-size:12px">${sub||''}</div></div>`}
 function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-size:12px;margin-top:6px">The price chart is on the desk\'s own screen only.</div>';if(!b.length)return '<div class="mut">chart unavailable</div>';
  const w=320,h=150,lv=[p.target,p.entry,p.stop,p.live].filter(v=>v!=null&&isFinite(v));
@@ -348,12 +358,12 @@ function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-s
 const SCOLS=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],scol=i=>i<8?SCOLS[i]:SCOLS[1+(i-8)%7],sdash=i=>i<8?'':'6 3';
 const EQ=(()=>{const PR=78,SZ={S:170,M:240,L:340},R={'1H':3600e3,'1D':864e5,'1W':6048e5,'1M':2592e6,'ALL':0},
  key=i=>`<svg width="22" height="8" style="display:inline;vertical-align:middle;width:22px"><line x1="1" x2="21" y1="4" y2="4" stroke="${scol(i)}" stroke-width="${i?2:3}"${sdash(i)?' stroke-dasharray="'+sdash(i)+'"':''}/></svg>`;
- let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null,armed=false,hintT=null,W=900,H=170,lastW=0;
+ let names=[],ser=[],base=0,hidden=UI.get('eqHidden',{}),view=null,range=UI.get('eqRange','ALL'),drag=null,hover=null,armed=CHARTONLY,hintT=null,W=900,H=170,lastW=0,lastH=0;
  const O=Object.assign({style:'area',show:'all',scale:'usd',size:'S'},(()=>{try{return JSON.parse(localStorage.getItem('deskEqChart')||'{}')}catch(e){return {}}})());
  const save=()=>{try{localStorage.setItem('deskEqChart',JSON.stringify(O))}catch(e){}};
  const moved=s=>s.some(p=>Math.abs(p[1]-base)>0.005);
  const mode=i=>i==0||O.show=='all'||(O.show=='busy'&&moved(ser[i]||[]));
- const shown=i=>!hidden[i]&&mode(i);
+ const hid=i=>!!hidden[names[i]],shown=i=>!hid(i)&&mode(i);
  const val=v=>O.scale=='pct'?(v/base-1)*100:v;
  const fmt=(v,sg)=>O.scale=='pct'?((sg&&v>0?'+':'')+v.toFixed(Math.abs(v)<1?3:2)+'%'):usd(v,sg);
  function full(){const ts=ser.flat().map(p=>p[0]);return ts.length?[Math.min(...ts),Math.max(...ts,Date.now())]:[Date.now()-864e5,Date.now()]}
@@ -361,7 +371,7 @@ const EQ=(()=>{const PR=78,SZ={S:170,M:240,L:340},R={'1H':3600e3,'1D':864e5,'1W'
  function clip(s,t0,t1){let a=s.findIndex(p=>p[0]>=t0);if(a<0)a=s.length;let b=s.length-1;while(b>=0&&s[b][0]>t1)b--;return s.slice(Math.max(0,a-1),Math.min(s.length,b+2))}
  function line(p,X,Y){if(O.style=='step'){let d='';p.forEach((q,j)=>{const x=X(q[0]).toFixed(1),y=Y(val(q[1])).toFixed(1);d+=j?`H${x}V${y}`:`M${x},${y}`});return d}
   return 'M'+p.map(q=>X(q[0]).toFixed(1)+','+Y(val(q[1])).toFixed(1)).join('L')}
- function draw(){const box=$('eqchart');W=Math.max(300,Math.round(box.clientWidth||900));H=SZ[O.size]||170;lastW=W;
+ function draw(){const box=$('eqchart'),wr=$('eqwrap');wr.style.setProperty('--eqh',(SZ[O.size]||170)+'px');W=Math.max(300,Math.round(wr.clientWidth||900));H=Math.max(120,Math.round(wr.clientHeight||SZ[O.size]||170));lastW=W;lastH=H;
   const [t0,t1]=cur();const vis=ser.map((s,i)=>shown(i)?clip(s,t0,t1):[]);let v=vis.flat().filter(p=>p[0]>=t0&&p[0]<=t1).map(p=>val(p[1]));
   if(!v.length)v=vis.flat().map(p=>val(p[1]));v.push(val(base));
   let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo||Math.max(Math.abs(hi)*.0004,.01))*.14;lo-=pad;hi+=pad;
@@ -380,31 +390,34 @@ const EQ=(()=>{const PR=78,SZ={S:170,M:240,L:340},R={'1H':3600e3,'1D':864e5,'1W'
    const tp=$('eqtip');tp.innerHTML=tip;tp.style.display='block';tp.style.left=Math.min(hx/W*100,(hx/W>.5?Math.max(2,hx/W*100-45):70))+'%';tp.style.top='8px'}else $('eqtip').style.display='none';
   box.innerHTML=s+'</svg>';
   $('ranges').innerHTML=Object.keys(R).map(k=>`<button class="rb ${!view&&range==k?'on':''}" data-range="${k}">${k}</button>`).join('');
-  $('legend').innerHTML=names.map((n,i)=>{const l=(ser[i]||[]).slice(-1)[0];return `<span class="lg ${hidden[i]?'off':''}${mode(i)?'':' dim'}" data-lg="${i}" title="${mode(i)?'Click to hide or show this line':'Hidden by the Show choice in Chart options'}">${key(i)} ${esc(n)}${l?` <b class="${cls(l[1]-base)}">${usd(l[1])}</b>`:''}</span>`}).join('')
+  $('legend').innerHTML=names.map((n,i)=>{const l=(ser[i]||[]).slice(-1)[0];return `<span class="lg ${hid(i)?'off':''}${mode(i)?'':' dim'}" data-lg="${i}" title="${mode(i)?'Click to hide or show this line':'Hidden by the Show choice in Chart options'}">${key(i)} ${esc(n)}${l?` <b class="${cls(l[1]-base)}">${usd(l[1])}</b>`:''}</span>`}).join('')
    +'<div style="margin-top:2px;font-size:11px">An account that has not traded yet stays on the starting line, so those lines lie on top of each other. Its line moves once it holds a trade.</div>';
   pop()}
  function pop(){const p=$('eqpop');if(!p)return;const seg=(k,opts)=>`<span class="seg" data-o="${k}">`+opts.map(([v,l])=>`<button data-v="${v}" class="${O[k]==v?'on':''}">${l}</button>`).join('')+'</span>';
   const h=`<div class="o">Style ${seg('style',[['line','Line'],['area','Area'],['step','Steps']])}</div><div class="o">Show ${seg('show',[['main','Main desk'],['busy','Moved'],['all','All']])}</div>`
    +`<div class="o">Scale ${seg('scale',[['usd','$ value'],['pct','% change']])}</div><div class="o">Size ${seg('size',[['S','Small'],['M','Medium'],['L','Large']])}</div>`
-   +`<div class="o2">"Moved" shows the main desk and every account whose value has changed. These choices are kept in this browser.</div>`;if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h}}
+   +`<div class="o2">"Moved" shows the main desk and every account whose value has changed. These choices, the time range and the lines you hid are kept in this browser.</div>`;if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h}}
  const el=()=>$('eqwrap');const tAt=e=>{const r=el().getBoundingClientRect(),[t0,t1]=cur();return t0+(t1-t0)*Math.min(1,Math.max(0,(e.clientX-r.left)/(W-PR)))};
  function zoom(c,f){const [t0,t1]=cur();if(f<1&&t1-t0<6e4)return;view=[c-(c-t0)*f,c+(t1-c)*f];draw()}
+ function popout(){const z=UI.get('popWin',{w:1100,h:640});
+  const f=`popup=yes,width=${z.w},height=${z.h}`+(z.x!=null?`,left=${z.x},top=${z.y}`:'');const w=window.open(location.pathname+'?chart=1','deskChart',f);if(w)w.focus()}
  function hint(){const h=$('eqhint');if(!h)return;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),1400)}
  function arm(on){armed=on;el().classList.toggle('armed',on)}
  setTimeout(()=>{const w=el();let down=null;
   w.addEventListener('wheel',e=>{if(!(armed||e.ctrlKey||e.metaKey||e.shiftKey)){hint();return}e.preventDefault();const dy=e.deltaY||e.deltaX;if(!dy)return;zoom(tAt(e),dy>0?1.25:0.8)},{passive:false});
   w.addEventListener('mousedown',e=>{if(e.button)return;down={x:e.clientX,v:cur(),moved:false};drag=down});
-  window.addEventListener('mouseup',()=>{if(drag&&!drag.moved)arm(true);drag=null});
+  window.addEventListener('mouseup',()=>{if(drag&&!drag.moved){if(CHARTONLY)arm(true);else popout()}drag=null});
   w.addEventListener('mousemove',e=>{if(drag){if(Math.abs(e.clientX-drag.x)>3)drag.moved=true;if(!drag.moved)return;const dt=(drag.v[1]-drag.v[0])*(e.clientX-drag.x)/(W-PR);view=[drag.v[0]-dt,drag.v[1]-dt];hover=null}else hover=tAt(e);draw()});
-  w.addEventListener('mouseleave',()=>{hover=null;arm(false);draw()});
-  $('ranges').addEventListener('click',e=>{const k=e.target.dataset.range;if(k){range=k;view=null;draw()}});
-  $('legend').addEventListener('click',e=>{const g=e.target.closest('[data-lg]');if(g){hidden[g.dataset.lg]=!hidden[g.dataset.lg];draw()}});
-  $('eqreset').addEventListener('click',()=>{view=null;range='ALL';draw()});
+  w.addEventListener('mouseleave',()=>{hover=null;if(!CHARTONLY)arm(false);draw()});
+  $('ranges').addEventListener('click',e=>{const k=e.target.dataset.range;if(k){range=k;UI.set('eqRange',k);view=null;draw()}});
+  $('legend').addEventListener('click',e=>{const g=e.target.closest('[data-lg]');if(g){const nm=names[g.dataset.lg];if(hidden[nm])delete hidden[nm];else hidden[nm]=1;UI.set('eqHidden',hidden);draw()}});
+  $('eqreset').addEventListener('click',()=>{view=null;range='ALL';UI.set('eqRange','ALL');draw()});
   $('eqzin').addEventListener('click',()=>{const [a,b]=cur();zoom((a+b)/2,0.7)});$('eqzout').addEventListener('click',()=>{const [a,b]=cur();zoom((a+b)/2,1/0.7)});
   $('eqopt').addEventListener('click',e=>{e.stopPropagation();const p=$('eqpop'),on=!p.classList.contains('on');p.classList.toggle('on',on);$('eqopt').setAttribute('aria-expanded',on)});
   $('eqpop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-v]'),g=e.target.closest('[data-o]');if(b&&g){O[g.dataset.o]=b.dataset.v;save();draw()}});
   document.addEventListener('click',()=>{$('eqpop').classList.remove('on');$('eqopt').setAttribute('aria-expanded',false)});
-  if(window.ResizeObserver)new ResizeObserver(()=>{const w2=Math.round($('eqchart').clientWidth);if(names.length&&Math.abs(w2-lastW)>2)requestAnimationFrame(draw)}).observe($('eqchart'))},0);
+  $('eqpopout').addEventListener('click',e=>{e.stopPropagation();popout()});
+  if(window.ResizeObserver)new ResizeObserver(()=>{const r=$('eqwrap'),w2=Math.round(r.clientWidth),h2=Math.round(r.clientHeight);if(names.length&&(Math.abs(w2-lastW)>2||Math.abs(h2-lastH)>2))requestAnimationFrame(draw)}).observe($('eqwrap'))},0);
  return {update(n,s,b){names=n;ser=s.map(x=>x.map(p=>[+new Date(p[0]),p[1]]));base=b;draw()}}})();
 function feedRow(e){if(e.kind=='decision'){const tr=e.outcome=='TRADE';const last=e.verdicts[e.verdicts.length-1];
   return `<div class="row"><span class="tag ${tr?'TRADE':'NO'}">${tr?'TRADE':'NO TRADE'}</span><a class="as" data-asset="${esc(e.asset)}">${esc(e.asset)}</a> <b>${esc(e.side)}</b> <span class="mut">${t(e.ts)}</span><div class="verd">${esc(e.trigger)}</div><div class="verd">${tr?'All agents agreed.':'Stopped by '+esc(last.agent)+': '+esc(last.why)}</div></div>`}
@@ -531,7 +544,7 @@ function gapsHtml(d){const G=d.gaps;if(!G)return '<div class="mut">Not available
  return s+`<div class="note">How to read this: every ${G.every} minutes the watch reads the prices of ${G.coins} coins on ${V.length} exchanges. A round trip means buying ${size} of a coin on one exchange and selling it at once on the other, at the offers that were really waiting, and paying both fees. ESTIMATES: a result above zero is not a trade that could have been made. The money would already have to be waiting on both exchanges, prices move while an order is on its way, and moving coins or dollars between exchanges afterwards costs time and fees that are not counted here. The watch only measures and places no trades. Its fees, trade size and switch are under [arbitrage] in Settings.${up<V.length?' An exchange that does not answer is simply left out of that check.':''}</div>`}
 function setWarn(d){const sw=$('setwarn'),S=d.settings||{},se=S.errors||[];if(PUB||!se.length){sw.style.display='none';return}
  sw.style.display='block';sw.textContent='The settings file has a mistake, so nothing in it was applied. The desk is still using the '+(S.source=='last good'?'last good settings':'built-in values')+'. '+se[0]+(se.length>1?' (and '+(se.length-1)+' more.)':'')+' Click here to fix it.'}
-const IDP=[['today','Today'],['7','7 days'],['30','30 days'],['all','All']],IDPL=Object.fromEntries(IDP);let idPer='all',idAcct='all';
+const IDP=[['today','Today'],['7','7 days'],['30','30 days'],['all','All']],IDPL=Object.fromEntries(IDP);let idPer=UI.get('idPer','all'),idAcct=UI.get('idAcct','all');
 function idDays(I,per){const ks=new Set();Object.values(I.days).forEach(r=>Object.keys(r).forEach(k=>ks.add(k)));const all=[...ks].sort();
  if(per=='all')return all;if(per=='today')return all.filter(k=>k==I.today);const n=+per,t=new Date(I.today+'T12:00:00Z');const from=new Date(t-((n-1)*864e5)).toISOString().slice(0,10);return all.filter(k=>k>=from&&k<=I.today)}
 function idSum(I,acct,dayset){const z={i:0,t:0,s:{},c:{},n:0,w:0,p:0},keys=acct=='all'?I.accounts.map(a=>a.key):[acct];const per={};
@@ -567,7 +580,7 @@ function ideasRender(d){const I=d.ideas||{};
  if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}
  if(!opts.some(o=>o[0]==idAcct))idAcct='all';sel.value=idAcct;
  const h=ideasHtml(d);if($('ideas').dataset.h!==h){$('ideas').dataset.h=h;$('ideas').innerHTML=h}}
-const OBS={sort:'acct',dir:1,f:'all'};
+const OBS=Object.assign({sort:'acct',dir:1,f:'all'},UI.get('obs',{}));
 const OCOLS=[['acct','Strategy',r=>r.g.ci,''],['asset','Market',r=>String(r.p.asset||''),''],['side','Side',r=>String(r.p.side||'').toLowerCase(),''],
  ['opened','Opened',r=>r.p.opened?+new Date(r.p.opened):null,''],['qty','Size',r=>r.p.qty==null?null:+r.p.qty,'n'],['entry','Entry',r=>r.p.entry,'n'],['stop','Stop',r=>r.p.stop,'n'],
  ['target','Target',r=>r.p.target,'n'],['price','Price',r=>r.live,'n'],['pnl','Open result',r=>r.p.open_pnl,'n']];
@@ -638,17 +651,17 @@ async function setGoal(){const g=+$('goalin').value,m=$('goalmsg');if(!(g>0))ret
  catch(e){m.className='dn';m.textContent='Not saved: the dashboard did not answer.'}}
 const GH={first:true};
 function goalHist(d){const R=d.goal_days,G=d.goal;if(!R||!R.length||!(G>0))return '';const on=R.filter(r=>r.pnl!=null);if(!on.length)return '';
- const mp=Math.max(G,...on.map(r=>Math.max(0,r.pnl))),mn=Math.max(0,...on.map(r=>Math.max(0,-r.pnl))),span=(mp+mn)*1.06||1,PH=104,hY=v=>v/span*PH,z=hY(mn);
+ const mp=Math.max(G,...on.map(r=>Math.max(0,r.pnl))),mn=Math.max(0,...on.map(r=>Math.max(0,-r.pnl))),span=(mp+mn)*1.06||1,PH=100,hY=v=>v/span*PH,z=hY(mn);
  const cmp=v=>(v>0?'+':v<0?'-':'')+'$'+(Math.abs(v)>=1e4?(Math.abs(v)/1e3).toFixed(1)+'k':Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:0}));
  const hit=on.filter(r=>r.pnl>=G).length,total=on.reduce((a,r)=>a+r.pnl,0),best=on.reduce((a,r)=>r.pnl>a.pnl?r:a,on[0]);
  let s=`<div class="ghw"><div class="ghs"><span><b>Last 7 days</b></span><span>goal reached on <b>${hit} of ${on.length}</b> day${on.length==1?'':'s'}</span><span>together <b class="${cls(total)}">${usd(total,1)}</b></span>`
   +(on.length>1?`<span>best day ${esc(best.label)} <b class="${cls(best.pnl)}">${usd(best.pnl,1)}</b></span>`:'')+'</div>';
- s+=`<div class="gh${GH.first&&!REDUCE?' anim':''}"><div class="zl" style="bottom:${z.toFixed(1)}px"></div><div class="gl3" style="bottom:${(z+hY(G)).toFixed(1)}px"><span>goal ${usd(G)}</span></div>`;
+ s+=`<div class="gh${GH.first&&!REDUCE?' anim':''}"><div class="zl" style="bottom:${z.toFixed(2)}%"></div><div class="gl3" style="bottom:${(z+hY(G)).toFixed(2)}%"><span>goal ${usd(G)}</span></div>`;
  R.forEach((r,i)=>{const tip=r.pnl==null?`${r.label}: before the books started`:`${r.label}${r.today?' (today, so far)':''}: ${usd(r.pnl,1)}, ${Math.round(r.pnl/G*100)}% of the goal; ${r.trades||0} trade${r.trades==1?'':'s'} closed, ${r.wins||0} won`;
   s+=`<div class="gc${r.today?' td':''}" title="${esc(tip)}">`;
-  if(r.pnl==null)s+=`<div class="na" style="bottom:${(z+3).toFixed(1)}px">&ndash;</div>`;
-  else{const h=Math.max(2,hY(Math.abs(r.pnl)));s+=r.pnl>=0?`<div class="gb p" style="bottom:${z.toFixed(1)}px;height:${h.toFixed(1)}px;animation-delay:${i*70}ms"></div>`:`<div class="gb m" style="bottom:${(z-h).toFixed(1)}px;height:${h.toFixed(1)}px;animation-delay:${i*70}ms"></div>`;
-   if(r.pnl>=G)s+=`<div class="gk" style="bottom:${(z+h+1).toFixed(1)}px">&#9733;</div>`}
+  if(r.pnl==null)s+=`<div class="na" style="bottom:calc(${z.toFixed(2)}% + 3px)">&ndash;</div>`;
+  else{const h=hY(Math.abs(r.pnl));s+=r.pnl>=0?`<div class="gb p" style="bottom:${z.toFixed(2)}%;height:${h.toFixed(2)}%;animation-delay:${i*70}ms"></div>`:`<div class="gb m" style="bottom:${(z-h).toFixed(2)}%;height:${h.toFixed(2)}%;animation-delay:${i*70}ms"></div>`;
+   if(r.pnl>=G)s+=`<div class="gk" style="bottom:calc(${(z+h).toFixed(2)}% + 1px)">&#9733;</div>`}
   s+='</div>'});
  s+='</div><div class="ghl">'+R.map(r=>`<div class="${r.today?'td':''}">${r.today?'Today':esc(r.label.split(' ')[0])}<b class="${r.pnl==null?'':cls(r.pnl)}">${r.pnl==null?'&ndash;':cmp(r.pnl)}</b>${esc(r.label.split(' ').slice(1).join(' '))}</div>`).join('')+'</div>';
  s+='<div class="mut" style="font-size:11px;margin-top:6px">Each bar is one New York day: closed trades plus the change in open trades, against today\'s goal (&#9733; = goal reached). Past days run from the desk\'s last look of one day to its last look of the next. A dash is a day before the books started.</div></div>';
@@ -834,7 +847,7 @@ const FLOW=(()=>{
   $('scaninfo').textContent=cur.alive?(s.ts?'Last look'+(s.what&&s.what.length?' ('+s.what.join(', ')+')':'')+' '+ago(s.ts):'Waiting for the first look')+' · next look: '+txt:'The desk loop is not running, so nothing is flowing.'}
  return {update,second,replay(old){if(!cur)return;if(old&&busy)cascade(busy,1);else cascade(cur.scan)},nodes:NODES,bot:BOT}})();
 /* ---------- results tape ---------- */
-const TAPE=(()=>{let filter='All',seen=null,sig='';
+const TAPE=(()=>{let filter=UI.get('tape','All'),seen=null,sig='';
  const key=r=>r.who+'|'+r.asset+'|'+r.closed;
  function row(r,i,pop){const w=r.pnl>0,l=r.pnl<0;return `<div class="tr ${w?'win':l?'loss':''}${pop?' pop':''}" style="${pop?'animation-delay:'+Math.min(i,14)*90+'ms':''}" data-asset="${esc(r.asset)}" title="Open ${esc(r.asset)}">
   <span class="pm">${w?'+':l?'&minus;':'='}</span>
@@ -848,7 +861,7 @@ const TAPE=(()=>{let filter='All',seen=null,sig='';
    seen=new Set(R.rows.map(key))}
   const set=(id,v)=>{$(id).textContent=usd(v,1);$(id).className=cls(v)};set('tt-desk',R.desk_total);set('tt-twin',R.twin_total);set('tt-open',D.open_pnl+(D.twins_open_pnl||0));$('tt-open').title='Main desk '+usd(D.open_pnl,1)+', practice twins '+usd(D.twins_open_pnl||0,1)+' (pretend money). The trades are listed under Open trades by strategy.';
   $('tfil').innerHTML=['All','Desk','Twins'].map(f=>`<button class="rb ${f==filter?'on':''}" data-tfil="${f}">${f}</button>`).join('')}
- return {draw,set(f){filter=f;draw()},replay(){draw(true)}}})();
+ return {draw,set(f){filter=f;UI.set('tape',f);draw()},replay(){draw(true)}}})();
 /* ---------- pop-up sheet ---------- */
 function openSheet(html){$('sheet').innerHTML=html;$('modal').classList.add('on');document.body.style.overflow='hidden';$('modal').scrollTop=0;const c=$('sheet').querySelector('[data-close]');c&&c.focus()}
 function closeSheet(){if(SET.hold())return;$('modal').classList.remove('on');document.body.style.overflow='';DET.stop();SET.stop()}
@@ -1145,12 +1158,14 @@ async function refresh(){if(PUB&&PG.busy)return;PG.busy=true;
  PG.busy=false;{const u=$('upd');u.classList.remove('tick');void u.offsetWidth;u.classList.add('tick')}
  for(const f of [()=>render(D),()=>FLOW.update(D),()=>TAPE.draw(),()=>SET.plan()]){try{f()}catch(e){console.error(e)}}
  if(PUB){pubBar();const a=pubAge();if(a!=null&&a>180){$('status').className='pill bad';$('status').textContent='NO NEW SNAPSHOT'}}}
+if(CHARTONLY){document.body.classList.add('chartonly');document.title='Account value - Paper Trading Desk';let rt=null;
+ const keep=()=>{clearTimeout(rt);rt=setTimeout(()=>UI.set('popWin',{w:innerWidth,h:innerHeight,x:screenX,y:screenY}),400)};addEventListener('resize',keep);setInterval(()=>{const z=UI.get('popWin',{});if(z.x!==screenX||z.y!==screenY)keep()},3000)}
 if(PUB){document.body.classList.add('pub');document.querySelectorAll('.pubonly').forEach(e=>e.hidden=false);$('pubbar').style.display='block';
  $('upd').textContent='public copy, refreshed every '+Math.round(PUB.every/60*10)/10+' min';
  document.addEventListener('visibilitychange',()=>{const a=pubAge();if(!document.hidden&&(a==null||a>75))refresh()})}
 setInterval(()=>{document.querySelectorAll('.ago').forEach(e=>{e.textContent=ago(e.dataset.ts)});try{FLOW.second()}catch(e){}if(PUB)pubBar()},1000);
-$('obs').addEventListener('click',e=>{const h=e.target.closest('th[data-sort]');if(h){e.stopPropagation();const k=h.dataset.sort;if(OBS.sort==k)OBS.dir=-OBS.dir;else{OBS.sort=k;OBS.dir=(k=='pnl'||k=='opened')?-1:1}obsRender();return}
- const f=e.target.closest('[data-obsf]');if(f){e.stopPropagation();OBS.f=f.dataset.obsf;obsRender()}});
+$('obs').addEventListener('click',e=>{const h=e.target.closest('th[data-sort]');if(h){e.stopPropagation();const k=h.dataset.sort;if(OBS.sort==k)OBS.dir=-OBS.dir;else{OBS.sort=k;OBS.dir=(k=='pnl'||k=='opened')?-1:1}UI.set('obs',OBS);obsRender();return}
+ const f=e.target.closest('[data-obsf]');if(f){e.stopPropagation();OBS.f=f.dataset.obsf;UI.set('obs',OBS);obsRender()}});
 $('jump').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const el=document.querySelector(a.getAttribute('href'));if(el){e.preventDefault();el.scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'start'})}});
 (()=>{const links=[...document.querySelectorAll('#jump a')],map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
  if(window.IntersectionObserver){const seen=new Map();const io=new IntersectionObserver(es=>{es.forEach(x=>seen.set(x.target.id,x.isIntersecting));const id=[...map.keys()].find(k=>seen.get(k));links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+id))},{rootMargin:'-110px 0px -55% 0px'});
@@ -1160,7 +1175,7 @@ $('jump').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');
  const tt=$('totop');window.addEventListener('scroll',()=>tt.classList.toggle('on',scrollY>700),{passive:true});tt.addEventListener('click',()=>scrollTo({top:0,behavior:REDUCE?'auto':'smooth'}));
  document.addEventListener('pointerdown',e=>{if(REDUCE)return;const b=e.target.closest('button');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),dd=Math.max(r.width,r.height)*2,x=document.createElement('span');
   x.className='rip';x.style.cssText=`width:${dd}px;height:${dd}px;left:${e.clientX-r.left-dd/2}px;top:${e.clientY-r.top-dd/2}px`;b.appendChild(x);setTimeout(()=>x.remove(),600)})})();
-$('idper').addEventListener('click',e=>{const k=e.target.dataset.per;if(k&&D){idPer=k;ideasRender(D)}});
-$('idacct').addEventListener('change',e=>{idAcct=e.target.value;if(D)ideasRender(D)});
+$('idper').addEventListener('click',e=>{const k=e.target.dataset.per;if(k&&D){idPer=k;UI.set('idPer',k);ideasRender(D)}});
+$('idacct').addEventListener('change',e=>{idAcct=e.target.value;UI.set('idAcct',idAcct);if(D)ideasRender(D)});
 refresh();setInterval(refresh,PUB?PUB.every*1000:5000);
 </script></body></html>
