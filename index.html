@@ -198,7 +198,8 @@ header{display:block;padding:0;background:rgba(9,12,17,.74);-webkit-backdrop-fil
 .jump{display:flex;gap:4px;padding:0 14px 8px;overflow-x:auto;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}
 .jump a{flex:none;font-size:12px;color:var(--mut);text-decoration:none;padding:4px 11px;border-radius:99px;border:1px solid transparent;transition:color .2s,background .2s,border-color .2s}
 .jump a:hover{color:var(--txt);background:rgba(255,255,255,.06)}.jump a.on{color:#d6e9ff;background:rgba(31,111,235,.24);border-color:rgba(88,166,255,.5)}
-.pub .jump a.own{display:none}
+.pub .jump a.own{display:none}.jump a.puba{display:none}.pub .jump a.puba{display:block}
+.pmk .card{padding:8px 10px 6px;position:relative}.pmk .pmh{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px}.pmk .pmh b{font-size:14px}.pmk .tvm{height:120px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.02)}.pmk .tvm iframe{pointer-events:none}.pmk .hit{position:absolute;inset:0;z-index:2}.pmk .held{font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(88,166,255,.18);color:#9ecbff}
 @media(max-width:560px){.hrow{flex-wrap:wrap;gap:6px 10px;padding:8px 12px}.hrow #setbtn{margin-left:0!important}}
 #upd::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:6px;vertical-align:1px;opacity:.5}
 #upd.tick::before{animation:tick 1s ease-out}@keyframes tick{0%{opacity:1;box-shadow:0 0 0 0 rgba(63,185,80,.7)}100%{opacity:.5;box-shadow:0 0 0 7px rgba(63,185,80,0)}}
@@ -283,7 +284,7 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 </style></head><body>
 <header><div class="hrow"><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
 <span class="mut" id="clock"></span><button class="rb own" id="setbtn" style="margin-left:auto" title="See and change the desk's limits and choices">&#9881; Settings</button><span class="mut" id="upd">updates every 5 s</span></div>
-<nav class="jump" id="jump" aria-label="Sections"><a href="#tiles">Summary</a><a href="#sec-goal">Goal</a><a href="#sec-eq">Account value</a><a href="#sec-flow">Live flow</a><a href="#sec-pos">Open positions</a><a href="#sec-obs">By strategy</a><a href="#sec-mk" class="own">Markets</a><a href="#sec-ev">Events</a><a href="#sec-ideas">Ideas</a><a href="#sec-learn">Learning book</a><a href="#sec-gaps">Arbitrage</a><a href="#sec-days">Results</a></nav></header>
+<nav class="jump" id="jump" aria-label="Sections"><a href="#tiles">Summary</a><a href="#sec-goal">Goal</a><a href="#sec-eq">Account value</a><a href="#sec-flow">Live flow</a><a href="#sec-pos">Open positions</a><a href="#sec-obs">By strategy</a><a href="#sec-mk" class="own">Markets</a><a href="#sec-pmk" class="puba">Markets</a><a href="#sec-ev">Events</a><a href="#sec-ideas">Ideas</a><a href="#sec-learn">Learning book</a><a href="#sec-gaps">Arbitrage</a><a href="#sec-days">Results</a></nav></header>
 <div class="pubbar" id="pubbar" role="status"></div>
 <div class="banner" id="setwarn" role="button" tabindex="0"></div>
 <div class="tape"><span class="in" id="tape">Results tape: closed trades appear here.</span></div>
@@ -318,7 +319,12 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 <div class="own"><h2>Markets: top 10 crypto (last 24 h) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click any card for its chart and order book</span></h2><div class="mk" id="mkc"></div></div>
 <div class="own"><h2>Meme coins (paper only, never real money)</h2><div class="mk" id="mkm"></div></div>
 <div class="own"><h2>Markets: top 10 stocks (last 24 h of trading)</h2><div class="mk" id="mks"></div></div>
-<div class="card pubonly" hidden><h2>Markets</h2><div class="mut pubnote">Price charts, order books and live prices are not part of the public copy: the price data comes from data providers whose terms allow it for the desk owner's own use only. Everything else on this page is the desk's own record of what it did.</div></div>
+<div id="sec-pmk" class="pubonly" hidden>
+<div class="own-pub"><h2>Markets: top 10 crypto <span class="mut" style="text-transform:none;letter-spacing:0">&middot; last 24 h &middot; click any card for its chart and the desk's trades</span></h2><div class="mk pmk" id="pmkc"></div></div>
+<div class="own-pub"><h2>Meme coins (paper only, never real money)</h2><div class="mk pmk" id="pmkm"></div></div>
+<div class="own-pub"><h2>Markets: top 10 stocks</h2><div class="mk pmk" id="pmks"></div></div>
+<div class="mut pubnote" style="margin-top:6px">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:#58a6ff">TradingView</a>, from its own price feeds, so they can differ a little from the prices the desk used. The desk's own price data stays on the owner's screen (its providers allow it for the owner's own use only).</div>
+</div>
 <div class="two" id="sec-ev">
  <div class="card evcard"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
  <div style="display:grid;gap:14px;align-content:start">
@@ -470,13 +476,14 @@ function twinView(i){const x=(D&&D.twins||[])[i];if(!x)return;const r=x.rules||{
  <div class="sub"><h3>The rules at a glance</h3><div class="kv">${kv.map(row).join('')}</div></div></div>
  <div><div class="sub"><h3>How it is doing</h3><div class="kv">${st.map(row).join('')}</div></div>
  <div class="sub"><h3>Words used here</h3><div class="note" style="margin:0;line-height:1.5"><b>ATR</b>: the usual size of one bar's price swing, so a stop of 3&times; ATR sits three ordinary swings away.<br><b>Risk</b> (or R): the money a trade loses if the stop is hit; a target of 4&times; the risk aims to win four times that.<br>Every twin trades on the same prices as the desk, with pretend money, so the methods can be compared side by side. Figures are estimates.</div></div></div></div>`)}
-const COINS=new Set(['BTC','ETH','XRP','SOL','ADA','LINK','AVAX','XLM','SUI','HBAR','BCH','LTC','DOT','UNI','NEAR','APT','AAVE','ICP','ETC','FIL','DOGE','SHIB','PEPE','BONK','WIF','FLOKI','TRUMP']);
+const COINS=new Set(['BTC','ETH','XRP','SOL','ADA','LINK','AVAX','XLM','SUI','HBAR','BCH','LTC','DOT','UNI','NEAR','APT','AAVE','ICP','ETC','FIL','DOGE','SHIB','PEPE','BONK','WIF','FLOKI','TRUMP','FARTCOIN']);
 function tvSym(a,c){const m={GOLD:'AMEX:GLD',SILVER:'AMEX:SLV',EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY','BRK.B':'NYSE:BRK.B'};if(m[a])return m[a];
  let x=String(a).replace(/-HL$/,'');if(x=='kPEPE')x='PEPE';if(!(c=='crypto'||c=='meme'||/-HL$/.test(a)||COINS.has(x)))return x;
- return {HYPE:'BYBIT:HYPEUSDT',XMR:'KRAKEN:XMRUSD'}[x]||'BINANCE:'+x+'USDT'}
-function pubSheet(a){const d=D||{},open=[];(d.positions||[]).forEach(p=>{if(p.asset==a)open.push({who:'Main desk',ci:0,p})});
- (d.twins||[]).forEach((x,i)=>(x.open||[]).forEach(p=>{if(p.asset==a)open.push({who:String(x.label).split(':')[0],ci:i+1,p})}));
- const cl=(open[0]&&open[0].p.class)||'',closed=(d.closed||[]).filter(c=>c.asset==a).slice(0,6);
+ return {HYPE:'BYBIT:HYPEUSDT',XMR:'KRAKEN:XMRUSD',FARTCOIN:'COINBASE:FARTCOINUSD'}[x]||'BINANCE:'+x+'USDT'}
+const base=a=>{let x=String(a||'').replace(/-HL$/,'');return x=='kPEPE'?'PEPE':x},same=(x,a)=>base(x)==base(a);
+function pubSheet(a){const d=D||{},open=[];(d.positions||[]).forEach(p=>{if(same(p.asset,a))open.push({who:'Main desk',ci:0,p})});
+ (d.twins||[]).forEach((x,i)=>(x.open||[]).forEach(p=>{if(same(p.asset,a))open.push({who:String(x.label).split(':')[0],ci:i+1,p})}));
+ const cl=(open[0]&&open[0].p.class)||'',closed=(d.closed||[]).filter(c=>same(c.asset,a)).slice(0,6);
  const lv=o=>{const p=o.p,L=[[p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop']].filter(x=>x[0]!=null&&isFinite(x[0]));if(L.length<2)return '';
   const v=L.map(x=>x[0]),lo=Math.min(...v),hi=Math.max(...v),Y=y=>8+(hi-y)/(hi-lo||1)*134;
   return '<div class="lvl">'+L.map(([y,c,l])=>`<div style="top:${Y(y).toFixed(1)}px;border-color:${c}"><span style="color:${c}">${l} ${px2(y,p.class)}${l!='entry'&&p.entry?` (${((y/p.entry-1)*100).toFixed(2)}%)`:''}</span></div>`).join('')+'</div>'};
@@ -490,6 +497,22 @@ function pubSheet(a){const d=D||{},open=[];(d.positions||[]).forEach(p=>{if(p.as
  <div>${tr}${cs}</div></div>`);
  tvChart('tvbox',sym,o0interval(open))}
 function o0interval(open){const b=open.length?(open[0].p.bar_sec||0):0;return b>=86400?'D':b>=14400?'240':b>=3600?'60':'60'}
+const PMK={pmkc:[['BTC','Bitcoin'],['ETH','Ethereum'],['XRP','XRP'],['SOL','Solana'],['ADA','Cardano'],['LINK','Chainlink'],['AVAX','Avalanche'],['XLM','Stellar'],['SUI','Sui'],['HBAR','Hedera']],
+ pmkm:[['DOGE','Dogecoin'],['SHIB','Shiba Inu'],['PEPE','Pepe'],['BONK','Bonk'],['WIF','dogwifhat'],['FLOKI','Floki'],['TRUMP','Official Trump'],['FARTCOIN','Fartcoin']],
+ pmks:[['NVDA','NVIDIA'],['AAPL','Apple'],['MSFT','Microsoft'],['GOOGL','Alphabet'],['AMZN','Amazon'],['META','Meta'],['AVGO','Broadcom'],['TSLA','Tesla'],['BRK.B','Berkshire Hathaway'],['LLY','Eli Lilly']]};
+let pmkIO=null;
+function pubMarkets(d){const held=new Map();const add=(a,w)=>{const k=base(a);held.set(k,(held.get(k)||0)+1)};
+ (d.positions||[]).forEach(p=>add(p.asset));(d.twins||[]).forEach(x=>(x.open||[]).forEach(p=>add(p.asset)));
+ Object.entries(PMK).forEach(([id,L])=>{const box=$(id);if(!box)return;
+  if(!box.dataset.built){box.dataset.built=1;box.innerHTML=L.map(([a,n])=>{const c=id=='pmks'?'stock':'crypto';
+    return `<div class="card" data-asset="${esc(a)}" data-cls="${c}" title="Click for the chart and the desk's trades"><div class="pmh"><span><b>${esc(a)}</b> <span class="mut">${esc(n)}</span></span><span class="held" hidden></span></div><div class="tvm" data-sym="${esc(tvSym(a,c))}"></div><div class="hit"></div></div>`}).join('');
+   if(!pmkIO&&'IntersectionObserver' in window)pmkIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){pmkIO.unobserve(e.target);tvMini(e.target)}}),{rootMargin:'300px'});
+   box.querySelectorAll('.tvm').forEach(el=>pmkIO?pmkIO.observe(el):tvMini(el))}
+  box.querySelectorAll('.card[data-asset]').forEach(c=>{const n=held.get(base(c.dataset.asset))||0,h=c.querySelector('.held');h.hidden=!n;h.textContent=n+' open'})})}
+function tvMini(el){if(el.dataset.done)return;el.dataset.done=1;el.innerHTML='<div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div></div>';
+ const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';sc.async=true;
+ sc.text=JSON.stringify({symbol:el.dataset.sym,width:'100%',height:'100%',locale:'en',dateRange:'1D',colorTheme:'dark',isTransparent:true,autosize:true,chartOnly:false,noTimeScale:true});
+ el.firstChild.appendChild(sc)}
 function tvChart(id,sym,iv){const box=$(id);if(!box)return;box.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
  sc.text=JSON.stringify({autosize:true,symbol:sym,interval:iv||'60',timezone:'America/New_York',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,hide_side_toolbar:true,calendar:false,
@@ -694,6 +717,7 @@ function render(d){
  const gh=gapsHtml(d);if($('gaps').dataset.h!==gh){$('gaps').dataset.h=gh;$('gaps').innerHTML=gh}$('gapwhen').textContent=gapWhen(d);
  $('days').innerHTML=dayTable(d);$('fills').textContent=d.fill_line||'';
  $('wl').innerHTML=d.closed.length?'<table><tr><th>Closed</th><th>Asset</th><th>Side</th><th>Why</th><th>P&amp;L</th><th>Fill type</th></tr>'+d.closed.map(c=>`<tr><td>${t(c.closed)}</td><td><a class="as" data-asset="${esc(c.asset)}">${esc(c.asset)}</a></td><td>${esc(c.side)}</td><td>${esc(c.reason)}</td><td class="${cls(c.pnl)}">${usd(c.pnl,1)}</td><td class="mut">${esc(c.label)}</td></tr>`).join('')+'</table>':'<div class="mut">No closed trades yet.</div>';
+ if(typeof PUB!='undefined'&&PUB)try{pubMarkets(d)}catch(e){console.warn(e)}
  const held=new Set(d.held||[]);
  const mk=c=>d.markets.filter(m=>m.class==c).map(m=>mcard(m,held.has(m.asset))).join('');
  $('mkc').innerHTML=mk('crypto')||'<div class="mut">loading…</div>';$('mkm').innerHTML=mk('meme')||'<div class="mut">loading…</div>';
