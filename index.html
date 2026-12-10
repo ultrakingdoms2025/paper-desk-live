@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paper Trading Desk - public copy</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://s3.tradingview.com; frame-src https://*.tradingview.com https://*.tradingview-widget.com; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Read-only public copy of a paper trading desk: pretend money, not advice.">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,7 +15,7 @@ main{padding:14px 18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)
 .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.dn{color:var(--dn)}h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:4px 0 8px}
 .two{display:grid;gap:14px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}@media(max-width:1000px){.two{grid-template-columns:1fr}}
-.feed{max-height:560px;overflow:auto}.row{border-bottom:1px solid var(--line);padding:7px 2px}.row:last-child{border:0}
+.feed{max-height:560px;overflow:auto}@media(min-width:1001px){.evcard{display:flex;flex-direction:column}.evcard .feed{flex:1 1 0;max-height:none;min-height:420px}}.row{border-bottom:1px solid var(--line);padding:7px 2px}.row:last-child{border:0}
 .tag{font-size:11px;padding:1px 7px;border-radius:5px;margin-right:6px;font-weight:600}.TRADE{background:#1f3d2a;color:var(--up)}.NO{background:#2d333b;color:var(--mut)}
 .EXIT{background:#1d2d4a;color:var(--acc)}.ALERT{background:#4a1d1d;color:var(--dn)}.NOTE{background:#3a2f12;color:var(--warn)}
 .verd{font-size:12px;color:var(--mut);margin-top:3px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}
@@ -273,6 +273,12 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 #twins tr[data-twin]:hover td:first-child,#twins tr[data-twin]:focus-visible td:first-child{box-shadow:inset 3px 0 0 #58a6ff}
 .twh p{margin:0 0 10px;line-height:1.55;font-size:14px}.twh .kv{gap:7px 16px}.twh .kv b{text-align:left;font-weight:500}
 .twgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}@media(max-width:900px){.twgrid{grid-template-columns:1fr}}
+/* public copy: TradingView chart and the trade's own levels */
+.pgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)}@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
+.tvbox{height:min(62vh,520px);min-height:320px;border-radius:8px;overflow:hidden;background:#0b1016}.tvbox .tradingview-widget-container{height:100%}
+.tvc{font-size:11px;color:var(--mut);margin-top:6px}.tvc a{color:var(--acc)}
+.lvl{position:relative;height:150px;margin:6px 0 10px;border-left:2px solid var(--line)}.lvl div{position:absolute;left:0;right:0;border-top:2px dashed;font-size:11.5px;padding-left:8px;transform:translateY(-1px)}
+.lvl div span{position:relative;top:-9px;background:rgba(9,13,19,.9);padding:0 5px;border-radius:4px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div class="hrow"><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
@@ -314,7 +320,7 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 <div class="own"><h2>Markets: top 10 stocks (last 24 h of trading)</h2><div class="mk" id="mks"></div></div>
 <div class="card pubonly" hidden><h2>Markets</h2><div class="mut pubnote">Price charts, order books and live prices are not part of the public copy: the price data comes from data providers whose terms allow it for the desk owner's own use only. Everything else on this page is the desk's own record of what it did.</div></div>
 <div class="two" id="sec-ev">
- <div class="card"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
+ <div class="card evcard"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
  <div style="display:grid;gap:14px;align-content:start">
   <div class="card"><h2>Safeguards</h2><div id="safe"></div></div>
   <div class="card"><h2>Strategy twins</h2><div id="twins"></div></div>
@@ -462,6 +468,31 @@ function twinView(i){const x=(D&&D.twins||[])[i];if(!x)return;const r=x.rules||{
  <div class="sub"><h3>The rules at a glance</h3><div class="kv">${kv.map(row).join('')}</div></div></div>
  <div><div class="sub"><h3>How it is doing</h3><div class="kv">${st.map(row).join('')}</div></div>
  <div class="sub"><h3>Words used here</h3><div class="note" style="margin:0;line-height:1.5"><b>ATR</b>: the usual size of one bar's price swing, so a stop of 3&times; ATR sits three ordinary swings away.<br><b>Risk</b> (or R): the money a trade loses if the stop is hit; a target of 4&times; the risk aims to win four times that.<br>Every twin trades on the same prices as the desk, with pretend money, so the methods can be compared side by side. Figures are estimates.</div></div></div></div>`)}
+const COINS=new Set(['BTC','ETH','XRP','SOL','ADA','LINK','AVAX','XLM','SUI','HBAR','BCH','LTC','DOT','UNI','NEAR','APT','AAVE','ICP','ETC','FIL','DOGE','SHIB','PEPE','BONK','WIF','FLOKI','TRUMP']);
+function tvSym(a,c){const m={GOLD:'AMEX:GLD',SILVER:'AMEX:SLV',EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY','BRK.B':'NYSE:BRK.B'};if(m[a])return m[a];
+ let x=String(a).replace(/-HL$/,'');if(x=='kPEPE')x='PEPE';if(!(c=='crypto'||c=='meme'||/-HL$/.test(a)||COINS.has(x)))return x;
+ return {HYPE:'BYBIT:HYPEUSDT',XMR:'KRAKEN:XMRUSD'}[x]||'BINANCE:'+x+'USDT'}
+function pubSheet(a){const d=D||{},open=[];(d.positions||[]).forEach(p=>{if(p.asset==a)open.push({who:'Main desk',ci:0,p})});
+ (d.twins||[]).forEach((x,i)=>(x.open||[]).forEach(p=>{if(p.asset==a)open.push({who:String(x.label).split(':')[0],ci:i+1,p})}));
+ const cl=(open[0]&&open[0].p.class)||'',closed=(d.closed||[]).filter(c=>c.asset==a).slice(0,6);
+ const lv=o=>{const p=o.p,L=[[p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop']].filter(x=>x[0]!=null&&isFinite(x[0]));if(L.length<2)return '';
+  const v=L.map(x=>x[0]),lo=Math.min(...v),hi=Math.max(...v),Y=y=>8+(hi-y)/(hi-lo||1)*134;
+  return '<div class="lvl">'+L.map(([y,c,l])=>`<div style="top:${Y(y).toFixed(1)}px;border-color:${c}"><span style="color:${c}">${l} ${px2(y,p.class)}${l!='entry'&&p.entry?` (${((y/p.entry-1)*100).toFixed(2)}%)`:''}</span></div>`).join('')+'</div>'};
+ const tr=open.map(o=>{const p=o.p,inv=p.qty!=null&&p.entry!=null?Math.abs(+p.qty*p.entry):null;return `<div class="sub"><h3><span class="sdot" style="background:${scol(o.ci)}"></span>${esc(o.who)} &middot; ${esc((p.side||'').toLowerCase())}${o.ci?' <span class="tg">PRETEND</span>':''}</h3>${lv(o)}
+  <div class="kv"><span>Opened</span><b>${p.opened?t(p.opened):'-'}</b><span>Size</span><b>${num(+p.qty)}</b><span>Entry</span><b>${px2(p.entry,p.class)}</b><span>Invested</span><b>${inv==null?'-':usd(inv)}</b><span>Stop</span><b>${px2(p.stop,p.class)}</b><span>Target</span><b>${px2(p.target,p.class)}</b><span>Open result</span><b class="${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</b></div></div>`}).join('')
+  ||'<div class="sub"><h3>Open trades</h3><div class="mut">No account holds a trade in this market right now.</div></div>';
+ const cs=closed.length?`<div class="sub"><h3>Closed trades of the main desk</h3>${closed.map(c=>`<div class="vd" style="grid-template-columns:110px 60px 1fr"><span class="mut">${t(c.closed)}</span><span>${esc((c.side||'').toLowerCase())}</span><b class="${cls(c.pnl)}" style="text-align:right">${usd(c.pnl,1)}</b></div>`).join('')}</div>`:'';
+ const sym=tvSym(a,cl);
+ openSheet(`<div class="shead"><span class="big">${esc(a)}</span><span class="mut">${esc(sym)} on TradingView</span><button class="x" data-close="1">Close &#10005;</button></div>
+ <div class="pgrid"><div><div class="tvbox" id="tvbox"></div><div class="tvc"><a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">Chart by TradingView</a>. Its prices come from TradingView's own feeds, so they can differ a little from the prices the desk used (the desk's data providers allow their prices on the owner's screen only). The trade's entry, stop and target, from the desk's own record, are on the right.</div></div>
+ <div>${tr}${cs}</div></div>`);
+ tvChart('tvbox',sym,o0interval(open))}
+function o0interval(open){const b=open.length?(open[0].p.bar_sec||0):0;return b>=86400?'D':b>=14400?'240':b>=3600?'60':'60'}
+function tvChart(id,sym,iv){const box=$(id);if(!box)return;box.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
+ const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
+ sc.text=JSON.stringify({autosize:true,symbol:sym,interval:iv||'60',timezone:'America/New_York',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,hide_side_toolbar:true,calendar:false,
+  backgroundColor:'rgba(11,16,22,1)',gridColor:'rgba(240,246,252,0.06)',support_host:'https://www.tradingview.com'});
+ box.firstChild.appendChild(sc)}
 function planTable(d){const P=d.plan||[];if(!P.length)return '<div class="mut">Not available yet.</div>';
  return '<table><tr><th>Market</th><th>Method</th><th>Bars</th><th title="Betting on a fall">Shorts</th><th>Last look</th><th>Next look</th></tr>'+P.map(r=>`<tr><td>${esc(r.name)} <span class="mut">(${r.markets})</span></td><td>${r.on?esc(r.method)+(r.auto?' <span class="mut">(auto)</span>':''):r.hold?'<span class="tag ALERT" title="The learning brake has stopped new trades here on the main desk: the method auto uses in this market is clearly losing on real signals. The practice accounts still trade it with pretend money.">&#10007; ON HOLD</span><span class="mut">by the learning brake</span>':r.none?'<span class="mut" title="The main desk does not trade this market: its method is set to none. The practice accounts still trade it with pretend money.">practice accounts only</span>'+(r.auto?' <span class="mut">(auto)</span>':''):'<span class="mut">switched off</span>'}</td><td>${r.on?esc(r.bars):'-'}</td><td>${r.on?(r.shorts?'allowed':'off'):'-'}</td><td style="white-space:nowrap">${r.last?ago(r.last):'-'}</td><td style="white-space:nowrap">${r.next?t(r.next):'-'}</td></tr>`).join('')+'</table>'}
 /* ---------- learning book ---------- */
@@ -903,7 +934,7 @@ const ABOUT={feeds:'Prices come from two independent sources wherever possible, 
  risk:'Risk enforces the limits from your settings file in code: risk per trade, the number of open positions, the number of trades the same way in one market, the daily loss halt, the size cap and the number of new trades a day. It may only shrink a trade, never enlarge it.',
  exec:'The Executor places the order on the Alpaca paper account, or simulates the fill at the live price where Alpaca cannot take the trade. It never trades real money.',
  watch:'The stop watch checks every open trade against its stop-loss and target, every few seconds while a trade is open, and closes the trade when either is reached or the time limit runs out. For a trade that is really at Alpaca (a paper order) the same stop also rests at Alpaca as a stop order, which still works when this computer is off: for stocks, gold and silver it covers whole shares and works in regular market hours only (Alpaca\'s rules), and for coins it is a stop-limit order. Pretend trades (bets on a fall in coins, forex, every practice account) have nothing at Alpaca, so only this check guards them.',
- twins:'Each twin is a practice account that trades one method, on the same prices as the desk, with pretend money only. The dip-buying twin trades stocks, gold and silver only, and the earnings and momentum twins trade single stocks only. Twin L trades coins only and is counted as if its trades were made on a futures exchange of the kind open to people outside the US: a lower fee, plus the funding that futures traders pay each other while a trade is open (an ESTIMATE; no order goes anywhere). Twin M trades the 15-minute method of Twin D with three checks switched off (the RSI, weak-volume and market-mood checks), to show whether those checks pay. Twin Q copies the Grok bot: its 4-hour moving-average method on 30 Hyperliquid coins, read from Hyperliquid\'s public prices with its fee and funding (pretend money; no account and no order there). The others trade every market. Together they show how each method is really doing, so the choice of method rests on evidence.',
+ twins:'Each twin is a practice account that trades one method, on the same prices as the desk, with pretend money only. The dip-buying twin trades stocks, gold and silver only, and the earnings and momentum twins trade single stocks only. Twin L trades coins only and is counted as if its trades were made on a futures exchange of the kind open to people outside the US: a lower fee, plus the funding that futures traders pay each other while a trade is open (an ESTIMATE; no order goes anywhere). Twin M trades the 15-minute method of Twin D with three checks switched off (the RSI, weak-volume and market-mood checks), to show whether those checks pay. Twin Q runs the 4-hour trend method (20- and 100-bar moving averages, long and short) on 30 Hyperliquid coins, read from Hyperliquid\'s public prices with its fee and funding (pretend money; no account and no order there). The others trade every market. Together they show how each method is really doing, so the choice of method rests on evidence.',
  logger:'The Logger writes every decision, fill, exit and alert to a log that cannot be quietly edited: each line is chained to the one before it. It also keeps the learning book: every signal the methods raise, taken or not, followed with pretend money to its result.',
  safety:'The safety net restarts the desk if it crashes, compares its books with Alpaca, keeps it out of the market around big news and earnings, and alerts your phone when something needs you. After every restart it settles any order that was in flight and checks each open trade at the price now, before it looks for anything new.'};
 const GOOD=new Set(['PASS','APPROVE','FILLED','PROPOSE']);
@@ -933,7 +964,7 @@ const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='
  const deep=()=>d&&d.book.depth_bids.length>1&&d.book.depth_asks.length>1;
  const P=x=>x==null?'-':(+x).toLocaleString(undefined,{minimumFractionDigits:d.dp,maximumFractionDigits:d.dp});
  const unit=()=>d.class=='forex'?'units':d.asset;
- function open(a){if(PUB){openSheet(`<div class="shead"><span class="big">${esc(a)}</span><button class="x" data-close="1">Close &#10005;</button></div><div class="mut pubnote">Charts, order books and live prices are on the desk's own screen only: the price data comes from data providers whose terms allow it for the desk owner's own use. The trades and results on this page are the desk's own record.</div>`);return}
+ function open(a){if(PUB){pubSheet(a);return}
   asset=a;hc=hd=null;d=null;rng='all';tf='auto';
   openSheet(`<div class="shead"><span class="big" id="d-title">${esc(a)}</span><span id="d-px" class="big"></span><span id="d-sub" class="mut"></span><button class="x" data-close="1">Close &#10005;</button></div>
    <div class="dgrid"><div><div class="sub"><h3>Price chart<span id="d-tfs" style="margin-left:auto"></span></h3><div id="d-cw" style="position:relative;cursor:crosshair"><div id="d-chart"><div class="mut" style="padding:40px 10px">Loading…</div></div><div class="ctip" id="d-ctip"></div></div><div class="mut" id="d-attr" style="font-size:11px;margin-top:5px;display:none">Scroll to zoom, drag to move. Arrows mark the desk's own entries here, circles its exits with their result. Chart by <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:inherit">TradingView Lightweight Charts&trade;</a>, &copy; 2026 TradingView, Inc. (Apache-2.0)</div></div>
