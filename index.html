@@ -267,6 +267,12 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 .chartonly header,.chartonly .tape,.chartonly .pubbar,.chartonly .banner,.chartonly main>*:not(.duo),.chartonly #sec-goal,.chartonly .totop,.chartonly #eqpopout{display:none!important}
 .chartonly main{padding:10px;height:100vh;grid-template-rows:minmax(0,1fr)}.chartonly .duo{display:block;height:100%;opacity:1;transform:none}.chartonly #sec-eq{height:100%}
 .chartonly #eqwrap{cursor:crosshair}.chartonly #legend{max-height:26vh;overflow:auto}
+/* strategy twins: hover and the "how it works" sheet */
+#twins tr[data-twin]{cursor:pointer}#twins tr[data-twin] td{transition:background .15s,box-shadow .15s}
+#twins tr[data-twin]:hover td,#twins tr[data-twin]:focus-visible td{background:rgba(88,166,255,.13)}#twins tr[data-twin]:focus-visible{outline:none}
+#twins tr[data-twin]:hover td:first-child,#twins tr[data-twin]:focus-visible td:first-child{box-shadow:inset 3px 0 0 #58a6ff}
+.twh p{margin:0 0 10px;line-height:1.55;font-size:14px}.twh .kv{gap:7px 16px}.twh .kv b{text-align:left;font-weight:500}
+.twgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}@media(max-width:900px){.twgrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div class="hrow"><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
@@ -430,7 +436,32 @@ function safeTable(d){const cushion=d.halt_pct+d.day_pnl_pct,rc=d.recon||{},R=d.
   <tr><td>Time the desk was off (last 24 h)</td><td>${O.n?dur(O.seconds)+' in '+O.n+' stretch'+(O.n>1?'es':''):'none'}</td></tr>
   <tr><td>Next big news (no trades near it)</td><td>${d.upcoming.map(u=>esc(u.name)+' '+esc(u.at)).join('<br>')||'none listed'}</td></tr>
   <tr><td>Earnings blackout</td><td>${d.earnings.map(e=>esc(e[0])+' '+esc(e[1].slice(5))).join(', ')||'none soon'}</td></tr></table>`}
-function twinTable(d){return '<table><tr><th>Twin</th><th>Value</th><th>Open</th><th>Closed</th><th>Win</th></tr>'+d.twins.map(x=>{const s=x.stats,o=(x.open||[]).length;return `<tr><td title="${esc(x.about)}">${esc(x.label)}${x.in_use?' <span class="tg" style="background:#1d2d4a;color:#58a6ff;margin-left:2px">IN USE ON THE DESK</span>':''}</td><td class="${s?cls(s.pnl):''}">${s?usd(s.equity):'not started'}</td><td>${o?o:'-'}</td><td>${s?s.trades:'-'}</td><td>${s&&s.win_rate!=null?Math.round(s.win_rate)+'%':'-'}</td></tr>`}).join('')+'</table><div class="mut" style="font-size:11px;margin-top:4px">Value includes open trades. "Not started": the account has not looked at a market yet (the stock-only twins look first at 9:35 AM New York time).</div>'}
+function twinTable(d){return '<table><tr><th>Twin</th><th>Value</th><th>Open</th><th>Closed</th><th>Win</th></tr>'+d.twins.map(x=>{const s=x.stats,o=(x.open||[]).length;const i=d.twins.indexOf(x);return `<tr data-twin="${i}" tabindex="0" title="Click for how this strategy works"><td><span class="sdot" style="background:${scol(i+1)}"></span>${esc(x.label)}${x.in_use?' <span class="tg" style="background:#1d2d4a;color:#58a6ff;margin-left:2px">IN USE ON THE DESK</span>':''}</td><td class="${s?cls(s.pnl):''}">${s?usd(s.equity):'not started'}</td><td>${o?o:'-'}</td><td>${s?s.trades:'-'}</td><td>${s&&s.win_rate!=null?Math.round(s.win_rate)+'%':'-'}</td></tr>`}).join('')+'</table><div class="mut" style="font-size:11px;margin-top:4px">Click a twin for how its strategy works. Value includes open trades. "Not started": the account has not looked at a market yet (the stock-only twins look first at 9:35 AM New York time).</div>'}
+const MKT={crypto:'coins',stock:'stocks',metal:'gold and silver',forex:'currencies',meme:'meme coins'};
+function barWords(m){return !m?'-':m>=1440?'daily price bars (one look a day)':m>=60?(m/60)+'-hour price bars':m+'-minute price bars'}
+function holdWords(h){return !h?'-':h>=8760?'no time limit':h>=48?Math.round(h/24)+' days':h+' hours'}
+function twinView(i){const x=(D&&D.twins||[])[i];if(!x)return;const r=x.rules||{},s=x.stats,o=x.open||[],nm=r.markets||[];
+ const noShort=['dip','pead','rotation','mix'].includes(r.mode),sh=noShort?[]:(r.shorts||[]);
+ const exitW={bounce:'when the price closes back above its 5-day average (or at the stop)',rotation:'when the stock drops out of the top 6 at a later month\'s look (or at the stop)',
+  mix:'never on its own: every fund is sold and bought again at the first look of each quarter (or at the stop)',vote:'when the vote is no longer on its side (or at the stop)',
+  noise:'when the price falls back inside its usual range, and always by the 3:30 PM look (never overnight)',cross:'when the two averages cross back, then it takes the other side (or at the stop)'}[r.exit_rule];
+ const off=[];if(r.rsi_max>100)off.push('"price already stretched" (RSI)');if(r.volume_check===false)off.push('weak volume');if(/mood/i.test(r.note||''))off.push('market mood');
+ const where=r.venue=='hyperliquid'?'Hyperliquid\'s public prices, fee and funding (no account there)':r.venue=='futures'?'a futures exchange\'s lower fee plus funding (an estimate)':'the desk\'s usual costs (Alpaca\'s fees and spread)';
+ const kv=[['Looks at',barWords(r.bar_minutes)],['Trades',r.assets&&r.assets.length?(r.assets.length>8?r.assets.length+' coins on Hyperliquid':r.assets.join(', ')):(nm.map(c=>MKT[c]||c).join(', ')||'-')],
+  ['Bets on a fall',sh.length?'yes, in '+sh.map(c=>MKT[c]||c).join(', '):'no, it only buys'],
+  ['Stop-loss',r.stop_pct?r.stop_pct+'% away from the entry price':r.stop_atr_mult?r.stop_atr_mult+'&times; the usual size of one bar\'s swing (ATR)':'-'],
+  ['Profit target',r.target_r_multiple>=10?'none fixed: it gets out by its own rule':r.target_r_multiple?r.target_r_multiple+'&times; the money the trade risks':'-'],
+  ['Gets out',exitW||'at the stop, at the target, or when the time limit runs out'],['Longest hold',holdWords(r.max_hold_hours)]];
+ if(r.trail_atr_mult)kv.push(['Trailing stop',`once a trade is ahead by ${r.trail_start_r||1}&times; its risk, the stop follows ${r.trail_atr_mult}&times; ATR behind the best close and only ever tightens`]);
+ if(off.length)kv.push(['Checks switched off',off.join(', ')]);kv.push(['Costs counted at',where],['Money','pretend money only: no order goes anywhere']);
+ const st=s?[['Value now',`<span class="${cls(s.pnl)}">${usd(s.equity)}</span>`],['Result so far',`<span class="${cls(s.pnl)}">${usd(s.pnl,1)}</span>`],['Closed trades',s.trades],['Won',s.win_rate!=null?Math.round(s.win_rate)+'%':'-'],
+  ['Open now',o.length?o.map(p=>`<a class="as" data-asset="${esc(p.asset)}">${esc(p.asset)}</a> ${esc((p.side||'').toLowerCase())}`).join(', '):'none']]:[['Status','not started yet: it has not looked at a market']];
+ const row=([k,v])=>`<span>${k}</span><b>${v}</b>`;
+ openSheet(`<div class="shead"><span class="sdot" style="background:${scol(i+1)};width:12px;height:12px"></span><span class="big">${esc(x.label)}</span><span class="tag NOTE">PRETEND MONEY</span>${x.in_use?'<span class="tag EXIT">IN USE ON THE MAIN DESK</span>':''}<button class="x" data-close="1">Close &#10005;</button></div>
+ <div class="twgrid twh"><div><div class="sub"><h3>How it works</h3><p>${esc(x.about)}</p>${r.note?`<p class="mut">${esc(r.note)}.</p>`:''}</div>
+ <div class="sub"><h3>The rules at a glance</h3><div class="kv">${kv.map(row).join('')}</div></div></div>
+ <div><div class="sub"><h3>How it is doing</h3><div class="kv">${st.map(row).join('')}</div></div>
+ <div class="sub"><h3>Words used here</h3><div class="note" style="margin:0;line-height:1.5"><b>ATR</b>: the usual size of one bar's price swing, so a stop of 3&times; ATR sits three ordinary swings away.<br><b>Risk</b> (or R): the money a trade loses if the stop is hit; a target of 4&times; the risk aims to win four times that.<br>Every twin trades on the same prices as the desk, with pretend money, so the methods can be compared side by side. Figures are estimates.</div></div></div></div>`)}
 function planTable(d){const P=d.plan||[];if(!P.length)return '<div class="mut">Not available yet.</div>';
  return '<table><tr><th>Market</th><th>Method</th><th>Bars</th><th title="Betting on a fall">Shorts</th><th>Last look</th><th>Next look</th></tr>'+P.map(r=>`<tr><td>${esc(r.name)} <span class="mut">(${r.markets})</span></td><td>${r.on?esc(r.method)+(r.auto?' <span class="mut">(auto)</span>':''):r.hold?'<span class="tag ALERT" title="The learning brake has stopped new trades here on the main desk: the method auto uses in this market is clearly losing on real signals. The practice accounts still trade it with pretend money.">&#10007; ON HOLD</span><span class="mut">by the learning brake</span>':r.none?'<span class="mut" title="The main desk does not trade this market: its method is set to none. The practice accounts still trade it with pretend money.">practice accounts only</span>'+(r.auto?' <span class="mut">(auto)</span>':''):'<span class="mut">switched off</span>'}</td><td>${r.on?esc(r.bars):'-'}</td><td>${r.on?(r.shorts?'allowed':'off'):'-'}</td><td style="white-space:nowrap">${r.last?ago(r.last):'-'}</td><td style="white-space:nowrap">${r.next?t(r.next):'-'}</td></tr>`).join('')+'</table>'}
 /* ---------- learning book ---------- */
@@ -1128,9 +1159,11 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let x;
  if(x=q('[data-tf]')){DET.tf(x.dataset.tf);return}
  if(x=q('[data-rng]')){DET.rng(x.dataset.rng);return}
  if(x=q('[data-tfil]')){TAPE.set(x.dataset.tfil);return}
+ if(x=q('[data-twin]')){twinView(+x.dataset.twin);return}
  if(x=q('[data-asset]')){DET.open(x.dataset.asset);return}
  if(x=q('[data-node]')){if(D)nodeView(x.dataset.node)}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet();
+ if((e.key=='Enter'||e.key==' ')&&e.target.dataset&&e.target.dataset.twin!=null&&D){e.preventDefault();twinView(+e.target.dataset.twin);return}
  if((e.key=='Enter'||e.key==' ')&&e.target.dataset&&e.target.dataset.node&&D){e.preventDefault();nodeView(e.target.dataset.node)}});
 $('replay').addEventListener('click',()=>FLOW.replay());$('replay2').addEventListener('click',()=>FLOW.replay(1));$('tapereplay').addEventListener('click',()=>TAPE.replay());$('goalsave').addEventListener('click',setGoal);
 $('gaps').addEventListener('mousemove',e=>{if(e.target.closest('#gapwrap'))gapHover(e);else gapLeave()});$('gaps').addEventListener('mouseleave',gapLeave);
