@@ -23,6 +23,7 @@ th{color:var(--mut);font-weight:500}svg{width:100%;display:block}.bar{height:20p
 .tape{overflow:hidden;white-space:nowrap;border-bottom:1px solid var(--line);background:#0a0e14;font-size:13px;padding:6px 0}
 .tape span.in{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}.tape b{margin:0 22px 0 6px}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.bkline{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;padding:7px 12px;border-radius:10px;border:1px solid rgba(63,185,80,.35);background:rgba(63,185,80,.07);color:var(--mut)}.bkline b{color:var(--txt)}.bkline .bkk{font-weight:600;color:#3fb950}.bkline.bad{border-color:rgba(210,153,34,.6);background:rgba(210,153,34,.12)}.bkline.bad .bkk{color:#d29922}
 .mk{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}.mk .card{padding:9px 11px}
 [data-asset]{cursor:pointer}.card[data-asset]:hover,.tr[data-asset]:hover{border-color:#58a6ff}
 a.as{color:var(--acc);cursor:pointer;text-decoration:none;font-weight:600}a.as:hover{text-decoration:underline}
@@ -364,7 +365,15 @@ let D=null;
 const UI=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('deskUI')||'{}')||{}}catch(e){o={}}
  return {get:(k,d)=>Object.prototype.hasOwnProperty.call(o,k)?o[k]:d,set(k,v){o[k]=v;try{localStorage.setItem('deskUI',JSON.stringify(o))}catch(e){}}}})();   // kept in this browser between visits
 const CHARTONLY=new URLSearchParams(location.search).get('chart')=='1';   // the account value graph in its own window
-function tile(k,v,sub,c){return `<div class="card"><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="mut" style="font-size:12px">${sub||''}</div></div>`}
+let D_=null;
+const BKTIP="Money tied up in the main desk's open trades, counted at the price each trade was opened (size x entry). For a buy it is what was paid. For a bet on a fall, the desk sets aside the sale amount (size x entry) as cover, so that counts here too, and it is not spare cash. Open P&L then adds what the price moves since have made or lost. Cash + in the market + open P&L = account value.";
+function books(d){const P=d.positions||[];let inv=0,ok=true;P.forEach(p=>{const q=Math.abs(+p.qty),e=+p.entry;if(isFinite(q)&&isFinite(e))inv+=q*e;else ok=false});
+ const sum=(+d.cash||0)+inv+(+d.open_pnl||0),gap=sum-(+d.equity||0);return {inv,sum,gap,ok:ok&&isFinite(gap)&&Math.abs(gap)<0.05}}
+function bkLine(b){const s=v=>v<0?'&minus; '+usd(-v):'+ '+usd(v),D=D_||{};
+ return `<div class="bkline ${b.ok?'ok':'bad'}" title="${esc(BKTIP)}"><span class="bkk">${b.ok?'&#10003; Books balance':'&#9888; Books do not balance'}</span>
+ <span>Cash ${usd(D.cash)} + in the market ${usd(b.inv)} ${s(+D.open_pnl||0)} open P&amp;L = <b>${usd(b.sum)}</b></span>
+ <span>${b.ok?'matches the account value':'account value is '+usd(D.equity)+', a gap of '+usd(b.gap,1)}</span></div>`}
+function tile(k,v,sub,c,tip){return `<div class="card"${tip?` title="${esc(tip)}"`:''}><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="mut" style="font-size:12px">${sub||''}</div></div>`}
 function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-size:12px;margin-top:6px">The price chart is on the desk\'s own screen only.</div>';if(!b.length)return '<div class="mut">chart unavailable</div>';
  const w=320,h=150,lv=[p.target,p.entry,p.stop,p.live].filter(v=>v!=null&&isFinite(v));
  const lo=Math.min(...b.map(x=>x[3]),...lv),hi=Math.max(...b.map(x=>x[2]),...lv);
@@ -702,10 +711,11 @@ function render(d){
  const alive=d.heartbeat_s!=null&&d.heartbeat_s<300;$('status').className='pill '+(d.paused||!alive?'bad':'ok');
  $('status').textContent=d.paused?'PAUSED: '+d.paused:alive?'RUNNING':'DESK NOT RUNNING ('+(d.heartbeat_s==null?'no heartbeat':Math.round(d.heartbeat_s/60)+' min since last check')+')';
  $('clock').textContent=new Date(d.now).toLocaleTimeString();
+ D_=d;const bk=books(d);
  $('tiles').innerHTML=tile('Account value',usd(d.equity),'started '+usd(d.start))+tile('Total P&L',usd(d.total_pnl,1),(d.total_pnl/d.start*100).toFixed(2)+'%',cls(d.total_pnl))
   +tile('Today',usd(d.day_pnl,1),d.day_pnl_pct.toFixed(2)+'% (halt at -'+d.halt_pct+'%)',cls(d.day_pnl))+tile('Open P&L',usd(d.open_pnl,1),d.positions.length+' of '+d.max_positions+' positions',cls(d.open_pnl))
-  +tile('Cash',usd(d.cash),'not invested')+tile('Wins / losses',d.wins+' / '+d.losses,d.wins+d.losses?Math.round(d.wins/(d.wins+d.losses)*100)+'% win rate':'no closed trades yet')
-  +tile('Paper days',d.paper_days+' / 30','before live can be discussed');
+  +tile('Cash',usd(d.cash),'not invested')+tile('In the market',usd(bk.inv),d.positions.length+' open trade'+(d.positions.length==1?'':'s')+' at entry price','',BKTIP)+tile('Wins / losses',d.wins+' / '+d.losses,d.wins+d.losses?Math.round(d.wins/(d.wins+d.losses)*100)+'% win rate':'no closed trades yet')
+  +tile('Paper days',d.paper_days+' / 30','before live can be discussed')+bkLine(bk);
  {const el=[...$('tiles').querySelectorAll('.v')],vs=el.map(e=>e.textContent);if(render.tv&&!REDUCE)vs.forEach((x,i)=>{if(render.tv[i]!=null&&render.tv[i]!==x)el[i].classList.add('bump')});render.tv=vs}
  EQ.update(['Main desk',...d.twins.map(x=>x.label)],[d.curve,...d.twins.map(x=>x.curve)],d.start);
  $('pos').innerHTML=d.positions.length?d.positions.map(posCard).join(''):'<div class="card mut">No open positions right now. The desk is watching for setups.</div>';
