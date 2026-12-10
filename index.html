@@ -179,16 +179,111 @@ details.why td:first-child{white-space:nowrap}
 @media(max-width:1150px){.mapgrid{grid-template-columns:1fr;gap:16px}.map{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:22px 12px 14px}svg.wires{display:none}.node{grid-column:auto!important;grid-row:auto!important}.maplegend .bl{display:none}.tapev{contain:none;max-height:760px}}
 @media(max-width:560px){.map{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}main{padding:12px 10px}#wl,#days,#twins,#safe,#funnel{overflow-x:auto}}
 .pubbar{display:none;background:#10243d;color:#c9e1ff;border-bottom:1px solid #1f4b7a;padding:7px 18px;font-size:13px}.pubbar b{color:#fff}.pubbar.old{background:#3a2f12;color:#f2d68b;border-color:#6b5a1e}.pub .own{display:none!important}.pubnote{font-size:13px}
+/* ---- 2026-12-10 look and feel: glass panels, section bar, motion ---- */
+:root{--glass:rgba(22,27,34,.56);--gl-b:rgba(240,246,252,.085);--well:rgba(9,13,19,.62)}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{background:#080b10}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(900px 620px at 6% -8%,rgba(51,140,237,.22),transparent 62%),
+ radial-gradient(760px 560px at 102% 12%,rgba(0,168,136,.15),transparent 62%),
+ radial-gradient(900px 700px at 46% 112%,rgba(152,135,239,.14),transparent 62%),#080b10}
+*{scrollbar-color:rgba(255,255,255,.16) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 38%),var(--glass);border:1px solid var(--gl-b);border-radius:14px;
+ -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.28);
+ transition:border-color .2s,box-shadow .25s,transform .25s}
+.card[data-asset]:hover{transform:translateY(-2px);border-color:rgba(88,166,255,.55);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 16px 34px rgba(0,0,0,.42)}
+header{display:block;padding:0;background:rgba(9,12,17,.74);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--gl-b)}
+.hrow{display:flex;gap:16px;align-items:center;padding:10px 18px 6px}
+.jump{display:flex;gap:4px;padding:0 14px 8px;overflow-x:auto;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}
+.jump a{flex:none;font-size:12px;color:var(--mut);text-decoration:none;padding:4px 11px;border-radius:99px;border:1px solid transparent;transition:color .2s,background .2s,border-color .2s}
+.jump a:hover{color:var(--txt);background:rgba(255,255,255,.06)}.jump a.on{color:#d6e9ff;background:rgba(31,111,235,.24);border-color:rgba(88,166,255,.5)}
+.pub .jump a.own{display:none}
+@media(max-width:560px){.hrow{flex-wrap:wrap;gap:6px 10px;padding:8px 12px}.hrow #setbtn{margin-left:0!important}}
+#upd::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:6px;vertical-align:1px;opacity:.5}
+#upd.tick::before{animation:tick 1s ease-out}@keyframes tick{0%{opacity:1;box-shadow:0 0 0 0 rgba(63,185,80,.7)}100%{opacity:.5;box-shadow:0 0 0 7px rgba(63,185,80,0)}}
+.tape{background:rgba(6,9,13,.6);border-bottom:1px solid var(--gl-b)}
+button,.rb{transition:background .2s,border-color .2s,color .2s,transform .12s;position:relative;overflow:hidden}
+button:active:not(:disabled){transform:scale(.96)}.rb:hover{border-color:rgba(88,166,255,.6)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #58a6ff;outline-offset:2px}
+input:focus{outline:none;border-color:#58a6ff;box-shadow:0 0 0 3px rgba(88,166,255,.2)}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.32);transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1),border-color .2s,box-shadow .25s}
+.rv.in{opacity:1;transform:none}
+.v{transform-origin:left center}.v.bump{animation:bump 1s ease-out}@keyframes bump{0%{text-shadow:0 0 16px currentColor;transform:scale(1.04)}100%{text-shadow:none;transform:none}}
+.grid#tiles .card{transition:transform .2s,border-color .2s}.grid#tiles .card:hover{transform:translateY(-2px);border-color:rgba(88,166,255,.35)}
+.modal{background:rgba(1,4,9,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.modal.on{animation:fade .2s ease-out}@keyframes fade{from{opacity:0}}
+.sheet{background:rgba(22,27,34,.86);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);border-color:var(--gl-b);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.totop{position:fixed;right:18px;bottom:18px;z-index:9;width:40px;height:40px;border-radius:50%;padding:0;font-size:18px;line-height:40px;background:rgba(22,27,34,.75);color:var(--txt);border:1px solid var(--gl-b);
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .25s,transform .25s}
+.totop.on{opacity:1;pointer-events:auto;transform:none}.totop:hover{border-color:#58a6ff}
+/* the goal and the account value side by side */
+.duo{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);align-items:start}@media(max-width:1100px){.duo{grid-template-columns:minmax(0,1fr)}}
+/* today's goal: the last 7 days */
+.ghw{margin:2px 0 10px}.ghs{font-size:12px;color:var(--mut);margin-bottom:8px;display:flex;gap:4px 14px;flex-wrap:wrap}.ghs b{color:var(--txt)}.ghs b.up{color:var(--up)}.ghs b.dn{color:var(--dn)}
+.gh{position:relative;height:104px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.gh .gc{position:relative;border-radius:8px;transition:background .2s}.gh .gc:hover{background:rgba(255,255,255,.07)}.gh .gc.td{background:rgba(88,166,255,.09)}
+.gh .gb{position:absolute;left:50%;width:56%;max-width:30px;transform:translateX(-50%);border-radius:4px;min-height:2px}
+.gh .gb.p{background:linear-gradient(180deg,#56d364,#238636)}.gh .gb.m{background:linear-gradient(0deg,#ff7b72,#b62324)}
+.gh.anim .gb.p{animation:growU .75s cubic-bezier(.2,.8,.2,1) both}.gh.anim .gb.m{animation:growD .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes growU{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes growD{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.gh .zl{position:absolute;left:0;right:0;height:1px;background:rgba(139,148,158,.45);pointer-events:none}
+.gh .gl3{position:absolute;left:0;right:0;border-top:1px dashed rgba(210,153,34,.85);pointer-events:none;z-index:1}
+.gh .gl3 span{position:absolute;left:2px;bottom:2px;font-size:10.5px;color:#e3b341;background:rgba(9,13,19,.7);padding:0 4px;border-radius:4px}
+.gh .gk{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;color:#f2cc60;text-shadow:0 0 8px rgba(242,204,96,.6)}
+.gh .na{position:absolute;left:0;right:0;text-align:center;font-size:11px;color:var(--dim)}
+.ghl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:10.5px;color:var(--mut);margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.3}
+.ghl b{display:block;font-size:12px;color:var(--txt)}.ghl b.up{color:var(--up)}.ghl b.dn{color:var(--dn)}.ghl .td{color:#cfe5ff;font-weight:600}
+/* account value graph: toolbar, options, wheel hint */
+.eqbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.eqbar .rb{margin-left:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:rgba(255,255,255,.03);vertical-align:middle}
+.seg button{background:transparent;color:var(--mut);border:0;border-radius:0;padding:3px 9px;font-size:12px}.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{color:var(--txt);background:rgba(255,255,255,.06)}.seg button.on{background:#1f6feb;color:#fff}
+.eqpop{position:absolute;right:0;top:calc(100% + 8px);z-index:8;width:300px;padding:10px 12px;border-radius:12px;background:rgba(22,27,34,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ border:1px solid var(--gl-b);box-shadow:0 18px 44px rgba(0,0,0,.55);display:none;text-align:left}
+.eqpop.on{display:block;animation:sheet .18s ease-out}.eqpop .o{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 0;font-size:12px;color:var(--mut)}
+.eqpop .o2{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.35}
+#eqwrap{border-radius:8px;transition:box-shadow .2s;touch-action:pan-y;margin-top:6px}#eqwrap.armed{box-shadow:0 0 0 1px rgba(88,166,255,.5)}
+.eqhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .3s}
+.eqhint span{background:rgba(1,4,9,.82);border:1px solid var(--gl-b);padding:6px 13px;border-radius:99px;font-size:12px;color:var(--txt)}.eqhint.on{opacity:1}
+#legend{margin-top:4px}#legend .lg{line-height:1.75;margin-right:12px;transition:opacity .2s}#legend .lg.dim{opacity:.35}
+/* open trades by strategy: filter, sort, highlight */
+.ofil{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.ofil button{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--mut);font-size:12px;padding:4px 11px;border-radius:99px}
+.ofil button b{color:var(--txt);font-weight:600;margin-left:3px}.ofil button:hover{border-color:rgba(88,166,255,.6);color:var(--txt)}
+.ofil button.on{background:rgba(31,111,235,.26);border-color:#58a6ff;color:#d6e9ff}.ofil button .up{color:var(--up)}.ofil button .dn{color:var(--dn)}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0;flex:none}
+table.obs th.so{cursor:pointer;user-select:none;white-space:nowrap;transition:color .15s}table.obs th.so:hover{color:var(--txt)}
+table.obs th.so i{font-style:normal;opacity:.35;margin-left:4px;font-size:10px}table.obs th.so.on{color:#d6e9ff}table.obs th.so.on i{opacity:1;color:#58a6ff}
+table.obs td.n,table.obs th.n{text-align:right}
+table.obs tr[data-asset] td{transition:background .15s,box-shadow .15s}table.obs tr[data-asset]:hover td{background:rgba(88,166,255,.13)}
+table.obs tr[data-asset]:hover td:first-child{box-shadow:inset 3px 0 0 #58a6ff}
+table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
-<span class="mut" id="clock"></span><button class="rb own" id="setbtn" style="margin-left:auto" title="See and change the desk's limits and choices">&#9881; Settings</button><span class="mut" id="upd">updates every 5 s</span></header>
+<header><div class="hrow"><h1>Paper Trading Desk</h1><span id="status" class="pill"></span><span class="pill" style="background:#1d2d4a;color:#58a6ff">PAPER ONLY</span>
+<span class="mut" id="clock"></span><button class="rb own" id="setbtn" style="margin-left:auto" title="See and change the desk's limits and choices">&#9881; Settings</button><span class="mut" id="upd">updates every 5 s</span></div>
+<nav class="jump" id="jump" aria-label="Sections"><a href="#tiles">Summary</a><a href="#sec-goal">Goal</a><a href="#sec-eq">Account value</a><a href="#sec-flow">Live flow</a><a href="#sec-pos">Open positions</a><a href="#sec-obs">By strategy</a><a href="#sec-mk" class="own">Markets</a><a href="#sec-ev">Events</a><a href="#sec-ideas">Ideas</a><a href="#sec-learn">Learning book</a><a href="#sec-gaps">Arbitrage</a><a href="#sec-days">Results</a></nav></header>
 <div class="pubbar" id="pubbar" role="status"></div>
 <div class="banner" id="setwarn" role="button" tabindex="0"></div>
 <div class="tape"><span class="in" id="tape">Results tape: closed trades appear here.</span></div>
 <main>
 <div class="grid" id="tiles"></div>
-<div class="card">
+<div class="duo">
+<div class="card" id="sec-goal"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Today's goal</h2>
+ <span id="goaltxt" class="mut"></span><span style="margin-left:auto" class="mut own">Set daily goal $ <input id="goalin" type="number" min="1" step="50"> <button id="goalsave">Save</button> <span id="goalmsg" style="font-size:12px"></span></span></div>
+ <div style="position:relative"><div class="goal" id="goalbar"></div></div>
+ <div id="goalhist"></div>
+ <div class="mut" style="font-size:12px">The goal is a scoreboard only. The desk never takes more risk to reach it. Left of zero runs down to the daily loss halt.</div></div>
+<div class="card" id="sec-eq" style="min-width:0"><div class="eqbar"><h2 style="margin:0">Account value</h2><span class="mut" style="font-size:12px">main desk vs strategy twins</span>
+ <span style="margin-left:auto" id="ranges"></span><span class="seg"><button id="eqzin" title="Zoom in">+</button><button id="eqzout" title="Zoom out">&minus;</button></span><button class="rb" id="eqreset" title="Reset zoom">&#8634;</button>
+ <span style="position:relative"><button class="rb" id="eqopt" aria-expanded="false" aria-controls="eqpop" title="Chart style, size and which lines to show">&#9881; Chart</button><div class="eqpop" id="eqpop"></div></span></div>
+ <div id="eqwrap" style="position:relative;cursor:crosshair;user-select:none"><div id="eqchart"></div><div id="eqtip" class="eqtip"></div><div class="eqhint" id="eqhint"><span>Click the chart first (or hold Ctrl) to zoom with the mouse wheel</span></div></div>
+ <div id="legend" class="mut" style="font-size:12px"></div>
+ <div class="mut" style="font-size:11px">Click the chart, then scroll to zoom (or hold Ctrl); drag to pan; hover for values; click a name to hide or show its line.</div></div>
+</div>
+<div class="card" id="sec-flow">
  <div class="maphead"><h2>Live flow: who is doing what, right now</h2><span class="mut" id="scaninfo" style="font-size:12px"></span><span class="rp" id="rpl" hidden></span>
   <span style="margin-left:auto" class="mut" id="maphint">Click any station for its details.</span><button class="rb" id="replay" title="Play the last look again, with its real counts">&#9654; Replay last look</button><button class="rb" id="replay2" title="Play back the last look that raised ideas, with its real counts" hidden></button></div>
  <div class="mapgrid"><div class="map" id="map"></div>
@@ -198,37 +293,30 @@ details.why td:first-child{white-space:nowrap}
  <div class="maplegend"><span class="bl"><i></i>belt stopped: nothing has gone this way lately</span><span class="bl"><i class="l1"></i>creeping: used in the last 24 hours, or trades are open</span><span class="bl"><i class="l2"></i>running: in use right now</span>
   <span class="bl"><i class="pp"></i>a parcel is real work on its way: one idea, plan, order or log entry each, or a batch of prices</span><span>The bin beside a robot takes what that station turns down.</span></div>
 </div>
-<div><h2>Open positions (live) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click one for its chart, order book and order details</span></h2><div class="grid" id="pos" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"></div></div>
-<div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Open trades by strategy</h2><span class="mut" id="obssum" style="font-size:12px"></span></div><div id="obs"></div></div>
-<div class="card"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Today's goal</h2>
- <span id="goaltxt" class="mut"></span><span style="margin-left:auto" class="mut own">Set daily goal $ <input id="goalin" type="number" min="1" step="50"> <button id="goalsave">Save</button> <span id="goalmsg" style="font-size:12px"></span></span></div>
- <div style="position:relative"><div class="goal" id="goalbar"></div></div>
- <div class="mut" style="font-size:12px">The goal is a scoreboard only. The desk never takes more risk to reach it. Left of zero runs down to the daily loss halt.</div></div>
-<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Account value (main desk vs strategy twins)</h2>
- <span style="margin-left:auto" id="ranges"></span><button class="rb" id="eqreset" title="Reset zoom">&#8634;</button></div>
- <div id="eqwrap" style="position:relative;cursor:crosshair;user-select:none"><div id="eqchart"></div><div id="eqtip" class="eqtip"></div></div>
- <div id="legend" class="mut" style="font-size:12px"></div>
- <div class="mut" style="font-size:11px">Scroll to zoom, drag to pan, hover for values, click a name to hide or show it.</div></div>
+<div id="sec-pos"><h2>Open positions (live) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click one for its chart, order book and order details</span></h2><div class="grid" id="pos" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"></div></div>
+<div class="card" id="sec-obs" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Open trades by strategy</h2><span class="mut" id="obssum" style="font-size:12px"></span></div><div id="obs"></div></div>
+<div id="sec-mk" class="own"></div>
 <div class="own"><h2>Markets: top 10 crypto (last 24 h) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click any card for its chart and order book</span></h2><div class="mk" id="mkc"></div></div>
 <div class="own"><h2>Meme coins (paper only, never real money)</h2><div class="mk" id="mkm"></div></div>
 <div class="own"><h2>Markets: top 10 stocks (last 24 h of trading)</h2><div class="mk" id="mks"></div></div>
 <div class="card pubonly" hidden><h2>Markets</h2><div class="mut pubnote">Price charts, order books and live prices are not part of the public copy: the price data comes from data providers whose terms allow it for the desk owner's own use only. Everything else on this page is the desk's own record of what it did.</div></div>
-<div class="two">
+<div class="two" id="sec-ev">
  <div class="card"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
  <div style="display:grid;gap:14px;align-content:start">
   <div class="card"><h2>Safeguards</h2><div id="safe"></div></div>
   <div class="card"><h2>Strategy twins</h2><div id="twins"></div></div>
  </div>
 </div>
-<div class="card" style="min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Trade ideas and trades</h2>
+<div class="card" id="sec-ideas" style="min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Trade ideas and trades</h2>
  <span style="margin-left:auto" id="idper"></span><select id="idacct" class="rb" aria-label="Account"></select></div><div id="ideas"></div></div>
-<div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Learning book: what really became of every signal</h2>
+<div class="card" id="sec-learn" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Learning book: what really became of every signal</h2>
  <span class="mut" id="learnwhen" style="font-size:12px"></span><span class="tag NOTE" style="margin-left:auto" title="Every figure in this box is an estimate: pretend fills at the price when the signal came, with the assumed costs.">ESTIMATES</span></div><div id="learn"></div></div>
-<div class="card" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Arbitrage watch: the price gap between exchanges, after fees</h2>
+<div class="card" id="sec-gaps" style="min-width:0"><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">Arbitrage watch: the price gap between exchanges, after fees</h2>
  <span class="mut" id="gapwhen" style="font-size:12px"></span><span class="tag NOTE" style="margin-left:auto" title="Every figure in this box is an estimate. A gap shown here is not a trade that could have been made.">ESTIMATES</span></div><div id="gaps"></div></div>
-<div class="card"><h2>Results by day</h2><div id="days"></div></div>
+<div class="card" id="sec-days"><h2>Results by day</h2><div id="days"></div></div>
 <div class="card"><h2>Wins &amp; losses</h2><div id="wl"></div><div id="fills" class="mut" style="font-size:12px;margin-top:8px"></div></div>
 </main>
+<button class="totop" id="totop" title="Back to the top" aria-label="Back to the top">&#8593;</button>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <script>window.DESK_PUBLIC={"api": "https://api.github.com/repos/ultrakingdoms2025/paper-desk-live/contents/snapshot.json?ref=live-data", "raw": "https://raw.githubusercontent.com/ultrakingdoms2025/paper-desk-live/live-data/snapshot.json", "every": 90};</script>
 <script>
@@ -257,33 +345,66 @@ function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-s
  const n=ly.length;if(n&&ly[n-1]>h-3){ly[n-1]=h-3;for(let i=n-2;i>=0;i--)ly[i]=Math.min(ly[i],ly[i+1]-11)}
  L.forEach((o,i)=>{s+=`<line x1="0" x2="${w-50}" y1="${o.y}" y2="${o.y}" stroke="${o.c}" stroke-dasharray="${o.l=='now'?'2 2':'5 3'}"/><line x1="${w-50}" x2="${w-45}" y1="${o.y}" y2="${ly[i]-3.5}" stroke="${o.c}"/><text x="${w-43}" y="${ly[i]}" fill="#c9d1d9" font-size="10">${o.l}</text>`});
  return s+'</svg>'}
-const EQ=(()=>{const W=1000,H=260,PR=70,cols=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],col=i=>i<8?cols[i]:cols[1+(i-8)%7],dash=i=>i<8?'':'6 3',key=i=>`<svg width="22" height="8" style="display:inline;vertical-align:middle;width:22px"><line x1="1" x2="21" y1="4" y2="4" stroke="${col(i)}" stroke-width="${i?2:3}"${dash(i)?' stroke-dasharray="'+dash(i)+'"':''}/></svg>`;let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null;
- const R={'1H':3600e3,'1D':864e5,'1W':6048e5,'1M':2592e6,'ALL':0};
+const SCOLS=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],scol=i=>i<8?SCOLS[i]:SCOLS[1+(i-8)%7],sdash=i=>i<8?'':'6 3';
+const EQ=(()=>{const PR=78,SZ={S:170,M:240,L:340},R={'1H':3600e3,'1D':864e5,'1W':6048e5,'1M':2592e6,'ALL':0},
+ key=i=>`<svg width="22" height="8" style="display:inline;vertical-align:middle;width:22px"><line x1="1" x2="21" y1="4" y2="4" stroke="${scol(i)}" stroke-width="${i?2:3}"${sdash(i)?' stroke-dasharray="'+sdash(i)+'"':''}/></svg>`;
+ let names=[],ser=[],base=0,hidden={},view=null,range='ALL',drag=null,hover=null,armed=false,hintT=null,W=900,H=170,lastW=0;
+ const O=Object.assign({style:'area',show:'all',scale:'usd',size:'S'},(()=>{try{return JSON.parse(localStorage.getItem('deskEqChart')||'{}')}catch(e){return {}}})());
+ const save=()=>{try{localStorage.setItem('deskEqChart',JSON.stringify(O))}catch(e){}};
+ const moved=s=>s.some(p=>Math.abs(p[1]-base)>0.005);
+ const mode=i=>i==0||O.show=='all'||(O.show=='busy'&&moved(ser[i]||[]));
+ const shown=i=>!hidden[i]&&mode(i);
+ const val=v=>O.scale=='pct'?(v/base-1)*100:v;
+ const fmt=(v,sg)=>O.scale=='pct'?((sg&&v>0?'+':'')+v.toFixed(Math.abs(v)<1?3:2)+'%'):usd(v,sg);
  function full(){const ts=ser.flat().map(p=>p[0]);return ts.length?[Math.min(...ts),Math.max(...ts,Date.now())]:[Date.now()-864e5,Date.now()]}
  function cur(){if(view)return view;const [a,b]=full();return range=='ALL'?[a,b]:[Math.max(a,b-R[range]),b]}
- function draw(){const [t0,t1]=cur();const vis=ser.map((s,i)=>hidden[i]?[]:s.filter(p=>p[0]>=t0&&p[0]<=t1));let v=vis.flat().map(p=>p[1]);v.push(base);
-  let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo||1)*.08;lo-=pad;hi+=pad;const X=t=>(t-t0)/Math.max(1,t1-t0)*(W-PR),Y=y=>H-22-(y-lo)/(hi-lo)*(H-34);
-  let s=`<svg viewBox="0 0 ${W} ${H}" id="eqsvg">`;for(let i=0;i<=4;i++){const y=lo+(hi-lo)*i/4;s+=`<line x1="0" x2="${W-PR}" y1="${Y(y)}" y2="${Y(y)}" stroke="#21262d"/><text x="${W-PR+6}" y="${Y(y)+4}" fill="#8b949e" font-size="11">${usd(y)}</text>`}
-  for(let i=0;i<=5;i++){const t=t0+(t1-t0)*i/5;s+=`<text x="${Math.min(W-PR-40,X(t))}" y="${H-5}" fill="#8b949e" font-size="11">${new Date(t).toLocaleString([], (t1-t0)>2*864e5?{month:'short',day:'numeric'}:{hour:'2-digit',minute:'2-digit'})}</text>`}
-  s+=`<line x1="0" x2="${W-PR}" y1="${Y(base)}" y2="${Y(base)}" stroke="#8b949e" stroke-dasharray="4 4" opacity=".6"/>`;
-  vis.forEach((p,i)=>{if(p.length)s+=`<polyline fill="none" stroke="${col(i)}" stroke-width="${i?1.6:2.4}"${dash(i)?` stroke-dasharray="${dash(i)}"`:''} points="${p.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ')}"/>`});
-  if(!vis.flat().length)s+=`<text x="20" y="40" fill="#8b949e">No data in this time range yet.</text>`;
-  if(hover!=null){const hx=X(hover);s+=`<line x1="${hx}" x2="${hx}" y1="0" y2="${H-20}" stroke="#8b949e" stroke-dasharray="3 3"/>`;let tip=`<b>${new Date(hover).toLocaleString()}</b>`;
-   vis.forEach((p,i)=>{if(!p.length)return;let best=p[0];p.forEach(q=>{if(Math.abs(q[0]-hover)<Math.abs(best[0]-hover))best=q});s+=`<circle cx="${X(best[0])}" cy="${Y(best[1])}" r="4" fill="${col(i)}" stroke="#161b22" stroke-width="2"/>`;
-    tip+=`<br>${key(i)} <b>${usd(best[1])}</b> <span class="${cls(best[1]-base)}">(${usd(best[1]-base,1)})</span> <span class="mut">${esc(names[i])}</span>`});
-   const tp=$('eqtip');tp.innerHTML=tip;tp.style.display='block';tp.style.left=Math.min(hx/W*100,70)+'%';tp.style.top='8px'}else $('eqtip').style.display='none';
-  $('eqchart').innerHTML=s+'</svg>';
+ function clip(s,t0,t1){let a=s.findIndex(p=>p[0]>=t0);if(a<0)a=s.length;let b=s.length-1;while(b>=0&&s[b][0]>t1)b--;return s.slice(Math.max(0,a-1),Math.min(s.length,b+2))}
+ function line(p,X,Y){if(O.style=='step'){let d='';p.forEach((q,j)=>{const x=X(q[0]).toFixed(1),y=Y(val(q[1])).toFixed(1);d+=j?`H${x}V${y}`:`M${x},${y}`});return d}
+  return 'M'+p.map(q=>X(q[0]).toFixed(1)+','+Y(val(q[1])).toFixed(1)).join('L')}
+ function draw(){const box=$('eqchart');W=Math.max(300,Math.round(box.clientWidth||900));H=SZ[O.size]||170;lastW=W;
+  const [t0,t1]=cur();const vis=ser.map((s,i)=>shown(i)?clip(s,t0,t1):[]);let v=vis.flat().filter(p=>p[0]>=t0&&p[0]<=t1).map(p=>val(p[1]));
+  if(!v.length)v=vis.flat().map(p=>val(p[1]));v.push(val(base));
+  let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo||Math.max(Math.abs(hi)*.0004,.01))*.14;lo-=pad;hi+=pad;
+  const X=t=>(t-t0)/Math.max(1,t1-t0)*(W-PR),Y=y=>H-20-(y-lo)/(hi-lo)*(H-30),bot=H-20;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="height:${H}px" id="eqsvg"><defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${scol(0)}" stop-opacity=".38"/><stop offset="1" stop-color="${scol(0)}" stop-opacity="0"/></linearGradient>`
+   +`<clipPath id="eqc"><rect x="0" y="0" width="${W-PR}" height="${H}"/></clipPath></defs>`;
+  const rows=H<200?3:4;for(let i=0;i<=rows;i++){const y=lo+(hi-lo)*i/rows;s+=`<line x1="0" x2="${W-PR}" y1="${Y(y)}" y2="${Y(y)}" stroke="rgba(240,246,252,.07)"/><text x="${W-PR+6}" y="${Y(y)+4}" fill="#8b949e" font-size="11">${fmt(y)}</text>`}
+  const nt=Math.max(2,Math.min(6,Math.floor((W-PR)/130)));for(let i=0;i<=nt;i++){const t=t0+(t1-t0)*i/nt;s+=`<text x="${Math.min(W-PR-40,Math.max(0,X(t)-(i?18:0)))}" y="${H-5}" fill="#8b949e" font-size="11">${new Date(t).toLocaleString([], (t1-t0)>2*864e5?{month:'short',day:'numeric'}:{hour:'2-digit',minute:'2-digit'})}</text>`}
+  s+=`<line x1="0" x2="${W-PR}" y1="${Y(val(base))}" y2="${Y(val(base))}" stroke="#8b949e" stroke-dasharray="4 4" opacity=".55"/><g clip-path="url(#eqc)">`;
+  if(O.style=='area'&&vis[0]&&vis[0].length>1){const p=vis[0];s+=`<path d="${line(p,X,Y)}L${X(p[p.length-1][0]).toFixed(1)},${bot}L${X(p[0][0]).toFixed(1)},${bot}Z" fill="url(#eqg)"/>`}
+  for(let i=vis.length-1;i>=0;i--){const p=vis[i];if(p.length)s+=`<path d="${line(p,X,Y)}" fill="none" stroke="${scol(i)}" stroke-width="${i?1.5:2.6}" stroke-linejoin="round" stroke-linecap="round"${sdash(i)?` stroke-dasharray="${sdash(i)}"`:''}${i?' opacity=".9"':''}/>`}
+  s+='</g>';if(!vis.flat().length)s+=`<text x="20" y="40" fill="#8b949e">No data in this time range yet.</text>`;
+  if(hover!=null){const hx=X(hover);s+=`<line x1="${hx}" x2="${hx}" y1="0" y2="${bot}" stroke="#8b949e" stroke-dasharray="3 3"/>`;let tip=`<b>${new Date(hover).toLocaleString()}</b>`;
+   vis.forEach((p,i)=>{if(!p.length)return;let best=p[0];p.forEach(q=>{if(Math.abs(q[0]-hover)<Math.abs(best[0]-hover))best=q});s+=`<circle cx="${X(best[0])}" cy="${Y(val(best[1]))}" r="4" fill="${scol(i)}" stroke="#161b22" stroke-width="2"/>`;
+    tip+=`<br>${key(i)} <b>${usd(best[1])}</b> <span class="${cls(best[1]-base)}">(${usd(best[1]-base,1)}${O.scale=='pct'?', '+fmt(val(best[1]),1):''})</span> <span class="mut">${esc(names[i])}</span>`});
+   const tp=$('eqtip');tp.innerHTML=tip;tp.style.display='block';tp.style.left=Math.min(hx/W*100,(hx/W>.5?Math.max(2,hx/W*100-45):70))+'%';tp.style.top='8px'}else $('eqtip').style.display='none';
+  box.innerHTML=s+'</svg>';
   $('ranges').innerHTML=Object.keys(R).map(k=>`<button class="rb ${!view&&range==k?'on':''}" data-range="${k}">${k}</button>`).join('');
-  $('legend').innerHTML=names.map((n,i)=>{const l=(ser[i]||[]).slice(-1)[0];return `<span class="lg ${hidden[i]?'off':''}" data-lg="${i}">${key(i)} ${esc(n)}${l?` <b class="${cls(l[1]-base)}">${usd(l[1])}</b>`:''}</span>`}).join('')
-   +'<div style="margin-top:4px">An account that has not traded yet stays on the starting line, so those lines lie on top of each other. Its line moves once it holds a trade.</div>'}
- const el=()=>$('eqwrap');const tAt=e=>{const r=el().getBoundingClientRect(),[t0,t1]=cur();return t0+(t1-t0)*Math.min(1,(e.clientX-r.left)/(r.width*(W-PR)/W))};
- setTimeout(()=>{const w=el();w.addEventListener('wheel',e=>{e.preventDefault();const [t0,t1]=cur(),c=tAt(e),f=e.deltaY>0?1.25:0.8;view=[c-(c-t0)*f,c+(t1-c)*f];draw()},{passive:false});
-  w.addEventListener('mousedown',e=>{drag={x:e.clientX,v:cur()}});window.addEventListener('mouseup',()=>drag=null);
-  w.addEventListener('mousemove',e=>{if(drag){const r=el().getBoundingClientRect(),dt=(drag.v[1]-drag.v[0])*(e.clientX-drag.x)/(r.width*(W-PR)/W);view=[drag.v[0]-dt,drag.v[1]-dt];hover=null}else hover=tAt(e);draw()});
-  w.addEventListener('mouseleave',()=>{hover=null;draw()});
+  $('legend').innerHTML=names.map((n,i)=>{const l=(ser[i]||[]).slice(-1)[0];return `<span class="lg ${hidden[i]?'off':''}${mode(i)?'':' dim'}" data-lg="${i}" title="${mode(i)?'Click to hide or show this line':'Hidden by the Show choice in Chart options'}">${key(i)} ${esc(n)}${l?` <b class="${cls(l[1]-base)}">${usd(l[1])}</b>`:''}</span>`}).join('')
+   +'<div style="margin-top:2px;font-size:11px">An account that has not traded yet stays on the starting line, so those lines lie on top of each other. Its line moves once it holds a trade.</div>';
+  pop()}
+ function pop(){const p=$('eqpop');if(!p)return;const seg=(k,opts)=>`<span class="seg" data-o="${k}">`+opts.map(([v,l])=>`<button data-v="${v}" class="${O[k]==v?'on':''}">${l}</button>`).join('')+'</span>';
+  const h=`<div class="o">Style ${seg('style',[['line','Line'],['area','Area'],['step','Steps']])}</div><div class="o">Show ${seg('show',[['main','Main desk'],['busy','Moved'],['all','All']])}</div>`
+   +`<div class="o">Scale ${seg('scale',[['usd','$ value'],['pct','% change']])}</div><div class="o">Size ${seg('size',[['S','Small'],['M','Medium'],['L','Large']])}</div>`
+   +`<div class="o2">"Moved" shows the main desk and every account whose value has changed. These choices are kept in this browser.</div>`;if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h}}
+ const el=()=>$('eqwrap');const tAt=e=>{const r=el().getBoundingClientRect(),[t0,t1]=cur();return t0+(t1-t0)*Math.min(1,Math.max(0,(e.clientX-r.left)/(W-PR)))};
+ function zoom(c,f){const [t0,t1]=cur();if(f<1&&t1-t0<6e4)return;view=[c-(c-t0)*f,c+(t1-c)*f];draw()}
+ function hint(){const h=$('eqhint');if(!h)return;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),1400)}
+ function arm(on){armed=on;el().classList.toggle('armed',on)}
+ setTimeout(()=>{const w=el();let down=null;
+  w.addEventListener('wheel',e=>{if(!(armed||e.ctrlKey||e.metaKey||e.shiftKey)){hint();return}e.preventDefault();const dy=e.deltaY||e.deltaX;if(!dy)return;zoom(tAt(e),dy>0?1.25:0.8)},{passive:false});
+  w.addEventListener('mousedown',e=>{if(e.button)return;down={x:e.clientX,v:cur(),moved:false};drag=down});
+  window.addEventListener('mouseup',()=>{if(drag&&!drag.moved)arm(true);drag=null});
+  w.addEventListener('mousemove',e=>{if(drag){if(Math.abs(e.clientX-drag.x)>3)drag.moved=true;if(!drag.moved)return;const dt=(drag.v[1]-drag.v[0])*(e.clientX-drag.x)/(W-PR);view=[drag.v[0]-dt,drag.v[1]-dt];hover=null}else hover=tAt(e);draw()});
+  w.addEventListener('mouseleave',()=>{hover=null;arm(false);draw()});
   $('ranges').addEventListener('click',e=>{const k=e.target.dataset.range;if(k){range=k;view=null;draw()}});
   $('legend').addEventListener('click',e=>{const g=e.target.closest('[data-lg]');if(g){hidden[g.dataset.lg]=!hidden[g.dataset.lg];draw()}});
-  $('eqreset').addEventListener('click',()=>{view=null;range='ALL';draw()})},0);
+  $('eqreset').addEventListener('click',()=>{view=null;range='ALL';draw()});
+  $('eqzin').addEventListener('click',()=>{const [a,b]=cur();zoom((a+b)/2,0.7)});$('eqzout').addEventListener('click',()=>{const [a,b]=cur();zoom((a+b)/2,1/0.7)});
+  $('eqopt').addEventListener('click',e=>{e.stopPropagation();const p=$('eqpop'),on=!p.classList.contains('on');p.classList.toggle('on',on);$('eqopt').setAttribute('aria-expanded',on)});
+  $('eqpop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-v]'),g=e.target.closest('[data-o]');if(b&&g){O[g.dataset.o]=b.dataset.v;save();draw()}});
+  document.addEventListener('click',()=>{$('eqpop').classList.remove('on');$('eqopt').setAttribute('aria-expanded',false)});
+  if(window.ResizeObserver)new ResizeObserver(()=>{const w2=Math.round($('eqchart').clientWidth);if(names.length&&Math.abs(w2-lastW)>2)requestAnimationFrame(draw)}).observe($('eqchart'))},0);
  return {update(n,s,b){names=n;ser=s.map(x=>x.map(p=>[+new Date(p[0]),p[1]]));base=b;draw()}}})();
 function feedRow(e){if(e.kind=='decision'){const tr=e.outcome=='TRADE';const last=e.verdicts[e.verdicts.length-1];
   return `<div class="row"><span class="tag ${tr?'TRADE':'NO'}">${tr?'TRADE':'NO TRADE'}</span><a class="as" data-asset="${esc(e.asset)}">${esc(e.asset)}</a> <b>${esc(e.side)}</b> <span class="mut">${t(e.ts)}</span><div class="verd">${esc(e.trigger)}</div><div class="verd">${tr?'All agents agreed.':'Stopped by '+esc(last.agent)+': '+esc(last.why)}</div></div>`}
@@ -446,19 +567,32 @@ function ideasRender(d){const I=d.ideas||{};
  if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}
  if(!opts.some(o=>o[0]==idAcct))idAcct='all';sel.value=idAcct;
  const h=ideasHtml(d);if($('ideas').dataset.h!==h){$('ideas').dataset.h=h;$('ideas').innerHTML=h}}
-function openByStrategy(d){const groups=[{label:'Main desk',pretend:false,open:d.positions||[],main:true}].concat((d.twins||[]).map(x=>({label:x.label,pretend:true,open:x.open||[]})));
+const OBS={sort:'acct',dir:1,f:'all'};
+const OCOLS=[['acct','Strategy',r=>r.g.ci,''],['asset','Market',r=>String(r.p.asset||''),''],['side','Side',r=>String(r.p.side||'').toLowerCase(),''],
+ ['opened','Opened',r=>r.p.opened?+new Date(r.p.opened):null,''],['qty','Size',r=>r.p.qty==null?null:+r.p.qty,'n'],['entry','Entry',r=>r.p.entry,'n'],['stop','Stop',r=>r.p.stop,'n'],
+ ['target','Target',r=>r.p.target,'n'],['price','Price',r=>r.live,'n'],['pnl','Open result',r=>r.p.open_pnl,'n']];
+function openByStrategy(d){const groups=[{label:'Main desk',key:'main',ci:0,open:d.positions||[],main:true}].concat((d.twins||[]).map((x,i)=>({label:x.label,key:'t'+i,ci:i+1,open:x.open||[]})));
  const busy=groups.filter(g=>g.open.length),idle=groups.filter(g=>!g.open.length),n=busy.reduce((a,g)=>a+g.open.length,0);
- const tot=g=>g.open.reduce((a,p)=>a+(p.open_pnl||0),0),all=busy.reduce((a,g)=>a+tot(g),0);
+ const tot=g=>g.open.reduce((a,p)=>a+(p.open_pnl||0),0),all=busy.reduce((a,g)=>a+tot(g),0),short=l=>String(l).split(':')[0];
  const sum=n?`${n} open trade${n==1?'':'s'} in ${busy.length} account${busy.length==1?'':'s'}, open result ${usd(all,1)}`:'';
  if(!n)return [sum,'<div class="mut">No account holds a trade right now. Trades show here from the moment they open; the results tape shows them once they close.</div>'];
- let s='<div style="overflow-x:auto"><table class="obs"><tr><th>Market</th><th>Side</th><th>Opened</th><th>Size</th><th>Entry</th><th>Stop</th><th>Target</th>'+(PUB?'':'<th>Price</th>')+'<th>Open result</th></tr>';
- busy.forEach(g=>{const v=tot(g);s+=`<tr class="og"><td colspan="${PUB?8:9}"><b>${esc(g.label)}</b> <span class="mut">&middot; ${g.open.length} open &middot; </span><b class="${cls(v)}">${usd(v,1)}</b> <span class="mut">${g.main?'(paper orders at Alpaca where it says so)':'(pretend money)'}</span></td></tr>`;
-  g.open.forEach(p=>{const live=g.main?p.live:p.last;s+=`<tr data-asset="${esc(p.asset)}" style="cursor:pointer" title="Open ${esc(p.asset)}"><td><b>${esc(p.asset)}</b></td><td>${esc((p.side||'').toLowerCase())}</td><td class="mut">${p.opened?t(p.opened):'-'}</td><td>${num(+p.qty)}</td><td>${px2(p.entry,p.class)}</td><td>${px2(p.stop,p.class)}</td><td>${px2(p.target,p.class)}</td>`
-   +(PUB?'':`<td title="${g.main?'Live price':'Price at this account&#39;s last check'+(p.last_at?' ('+t(p.last_at)+')':'')}">${px2(live,p.class)}</td>`)+`<td class="${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</td></tr>`})});
- s+='</table></div>';
- if(idle.length)s+=`<div class="mut" style="font-size:12px;margin-top:6px">Nothing open: ${idle.map(g=>esc(g.label.split(':')[0])).join(', ')}.</div>`;
- s+=`<div class="mut" style="font-size:11px;margin-top:4px">The main desk's trades are valued at the live price${PUB?'':''}; a practice twin's at the price of its own last check, every few minutes. An open result counts no exit costs yet. The results tape lists a trade once it has closed.</div>`;
+ if(OBS.f!='all'&&!busy.some(g=>g.key==OBS.f))OBS.f='all';
+ let s='<div class="ofil" role="group" aria-label="Show the trades of one strategy">'+`<button data-obsf="all" class="${OBS.f=='all'?'on':''}">All strategies <b>${n}</b></button>`
+  +busy.map(g=>{const v=tot(g);return `<button data-obsf="${g.key}" class="${OBS.f==g.key?'on':''}" title="${esc(g.label)}${g.main?' (paper orders at Alpaca where it says so)':' (pretend money)'}"><span class="sdot" style="background:${scol(g.ci)}"></span>${esc(short(g.label))} <b>${g.open.length}</b> <span class="${cls(v)}">${usd(v,1)}</span></button>`}).join('')+'</div>';
+ const rows=[];busy.forEach(g=>{if(OBS.f=='all'||OBS.f==g.key)g.open.forEach((p,j)=>rows.push({g,p,j,live:g.main?p.live:p.last}))});
+ const col=OCOLS.find(c=>c[0]==OBS.sort)||OCOLS[0],k=col[2];
+ rows.sort((a,b)=>{const x=k(a),y=k(b);let r=0;if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;if(x!=null&&y!=null)r=(typeof x=='string'?x.localeCompare(y):x-y)*OBS.dir;
+  return r||a.g.ci-b.g.ci||(+new Date(a.p.opened||0))-(+new Date(b.p.opened||0))||a.j-b.j});
+ const cols=OCOLS.filter(c=>!(PUB&&c[0]=='price'));
+ s+='<div style="overflow-x:auto"><table class="obs"><thead><tr>'+cols.map(c=>{const on=OBS.sort==c[0];return `<th class="so ${c[3]}${on?' on':''}" data-sort="${c[0]}" aria-sort="${on?(OBS.dir>0?'ascending':'descending'):'none'}" title="Sort by ${c[1].toLowerCase()}">${c[1]}<i>${on?(OBS.dir>0?'&#9650;':'&#9660;'):'&#8645;'}</i></th>`}).join('')+'</tr></thead><tbody>';
+ rows.forEach(({g,p,live})=>{s+=`<tr data-asset="${esc(p.asset)}" style="cursor:pointer" title="Open ${esc(p.asset)}"><td style="white-space:nowrap"><span class="sdot" style="background:${scol(g.ci)}"></span><span title="${esc(g.label)}">${esc(short(g.label))}</span>${g.main?'':' <span class="tg">PRETEND</span>'}</td><td><b>${esc(p.asset)}</b></td><td>${esc((p.side||'').toLowerCase())}</td><td class="mut">${p.opened?t(p.opened):'-'}</td><td class="n">${num(+p.qty)}</td><td class="n">${px2(p.entry,p.class)}</td><td class="n">${px2(p.stop,p.class)}</td><td class="n">${px2(p.target,p.class)}</td>`
+  +(PUB?'':`<td class="n" title="${g.main?'Live price':'Price at this account&#39;s last check'+(p.last_at?' ('+t(p.last_at)+')':'')}">${px2(live,p.class)}</td>`)+`<td class="n ${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</td></tr>`});
+ const shownPnl=rows.reduce((a,r)=>a+(r.p.open_pnl||0),0);
+ s+=`</tbody><tfoot><tr class="otot"><td colspan="${cols.length-1}">${rows.length} trade${rows.length==1?'':'s'} shown${OBS.f=='all'?'':' (one strategy)'}</td><td class="n ${cls(shownPnl)}">${usd(shownPnl,1)}</td></tr></tfoot></table></div>`;
+ if(idle.length)s+=`<div class="mut" style="font-size:12px;margin-top:6px">Nothing open: ${idle.map(g=>esc(short(g.label))).join(', ')}.</div>`;
+ s+=`<div class="mut" style="font-size:11px;margin-top:4px">Click a column name to sort (click again to reverse), a strategy above to show only its trades, a row for its chart. The main desk's trades are valued at the live price; a practice twin's at the price of its own last check, every few minutes. An open result counts no exit costs yet. The results tape lists a trade once it has closed.</div>`;
  return [sum,s]}
+function obsRender(){if(!D)return;const [os,oh]=openByStrategy(D);$('obssum').textContent=os;if($('obs').dataset.h!==oh){$('obs').dataset.h=oh;$('obs').innerHTML=oh}}
 function dayTable(d){const r=d.days||[];if(!r.length)return '<div class="mut">No trade has closed yet.</div>';
  return '<table><tr><th>Day (New York time)</th><th>Trades closed</th><th>Won</th><th>Result after costs</th><th>Costs</th></tr>'+r.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.trades}</td><td>${x.wins}</td><td class="${cls(x.pnl)}">${usd(x.pnl,1)}</td><td class="mut">${usd(x.fees)}</td></tr>`).join('')
   +'</table><div class="mut" style="font-size:11px;margin-top:6px">Main desk only, by the day a trade closed. A trade that closed in pieces counts once. Results of simulated trades are estimates.</div>'}
@@ -472,12 +606,13 @@ function render(d){
   +tile('Today',usd(d.day_pnl,1),d.day_pnl_pct.toFixed(2)+'% (halt at -'+d.halt_pct+'%)',cls(d.day_pnl))+tile('Open P&L',usd(d.open_pnl,1),d.positions.length+' of '+d.max_positions+' positions',cls(d.open_pnl))
   +tile('Cash',usd(d.cash),'not invested')+tile('Wins / losses',d.wins+' / '+d.losses,d.wins+d.losses?Math.round(d.wins/(d.wins+d.losses)*100)+'% win rate':'no closed trades yet')
   +tile('Paper days',d.paper_days+' / 30','before live can be discussed');
+ {const el=[...$('tiles').querySelectorAll('.v')],vs=el.map(e=>e.textContent);if(render.tv&&!REDUCE)vs.forEach((x,i)=>{if(render.tv[i]!=null&&render.tv[i]!==x)el[i].classList.add('bump')});render.tv=vs}
  EQ.update(['Main desk',...d.twins.map(x=>x.label)],[d.curve,...d.twins.map(x=>x.curve)],d.start);
  $('pos').innerHTML=d.positions.length?d.positions.map(posCard).join(''):'<div class="card mut">No open positions right now. The desk is watching for setups.</div>';
  $('feed').innerHTML=d.feed.slice(0,120).map(feedRow).join('')||'<div class="mut">Nothing yet.</div>';
  ideasRender(d);
  $('safe').innerHTML=safeTable(d);$('twins').innerHTML=twinTable(d);
- {const [os,oh]=openByStrategy(d);$('obssum').textContent=os;if($('obs').dataset.h!==oh){$('obs').dataset.h=oh;$('obs').innerHTML=oh}}
+ obsRender();
  const lh=learnHtml(d);if($('learn').dataset.h!==lh){$('learn').dataset.h=lh;$('learn').innerHTML=lh}$('learnwhen').textContent=learnWhen(d);
  const gh=gapsHtml(d);if($('gaps').dataset.h!==gh){$('gaps').dataset.h=gh;$('gaps').innerHTML=gh}$('gapwhen').textContent=gapWhen(d);
  $('days').innerHTML=dayTable(d);$('fills').textContent=d.fill_line||'';
@@ -501,11 +636,29 @@ async function setGoal(){const g=+$('goalin').value,m=$('goalmsg');if(!(g>0))ret
   const j=r.ok?await r.json():{ok:false,errors:['The dashboard refused the change.']};
   if(j.ok){$('goalin').value='';m.textContent='Saved in your settings file.';setTimeout(()=>{m.textContent=''},5000);refresh()}else{m.className='dn';m.textContent=(j.errors||['Not saved.'])[0]}}
  catch(e){m.className='dn';m.textContent='Not saved: the dashboard did not answer.'}}
+const GH={first:true};
+function goalHist(d){const R=d.goal_days,G=d.goal;if(!R||!R.length||!(G>0))return '';const on=R.filter(r=>r.pnl!=null);if(!on.length)return '';
+ const mp=Math.max(G,...on.map(r=>Math.max(0,r.pnl))),mn=Math.max(0,...on.map(r=>Math.max(0,-r.pnl))),span=(mp+mn)*1.06||1,PH=104,hY=v=>v/span*PH,z=hY(mn);
+ const cmp=v=>(v>0?'+':v<0?'-':'')+'$'+(Math.abs(v)>=1e4?(Math.abs(v)/1e3).toFixed(1)+'k':Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:0}));
+ const hit=on.filter(r=>r.pnl>=G).length,total=on.reduce((a,r)=>a+r.pnl,0),best=on.reduce((a,r)=>r.pnl>a.pnl?r:a,on[0]);
+ let s=`<div class="ghw"><div class="ghs"><span><b>Last 7 days</b></span><span>goal reached on <b>${hit} of ${on.length}</b> day${on.length==1?'':'s'}</span><span>together <b class="${cls(total)}">${usd(total,1)}</b></span>`
+  +(on.length>1?`<span>best day ${esc(best.label)} <b class="${cls(best.pnl)}">${usd(best.pnl,1)}</b></span>`:'')+'</div>';
+ s+=`<div class="gh${GH.first&&!REDUCE?' anim':''}"><div class="zl" style="bottom:${z.toFixed(1)}px"></div><div class="gl3" style="bottom:${(z+hY(G)).toFixed(1)}px"><span>goal ${usd(G)}</span></div>`;
+ R.forEach((r,i)=>{const tip=r.pnl==null?`${r.label}: before the books started`:`${r.label}${r.today?' (today, so far)':''}: ${usd(r.pnl,1)}, ${Math.round(r.pnl/G*100)}% of the goal; ${r.trades||0} trade${r.trades==1?'':'s'} closed, ${r.wins||0} won`;
+  s+=`<div class="gc${r.today?' td':''}" title="${esc(tip)}">`;
+  if(r.pnl==null)s+=`<div class="na" style="bottom:${(z+3).toFixed(1)}px">&ndash;</div>`;
+  else{const h=Math.max(2,hY(Math.abs(r.pnl)));s+=r.pnl>=0?`<div class="gb p" style="bottom:${z.toFixed(1)}px;height:${h.toFixed(1)}px;animation-delay:${i*70}ms"></div>`:`<div class="gb m" style="bottom:${(z-h).toFixed(1)}px;height:${h.toFixed(1)}px;animation-delay:${i*70}ms"></div>`;
+   if(r.pnl>=G)s+=`<div class="gk" style="bottom:${(z+h+1).toFixed(1)}px">&#9733;</div>`}
+  s+='</div>'});
+ s+='</div><div class="ghl">'+R.map(r=>`<div class="${r.today?'td':''}">${r.today?'Today':esc(r.label.split(' ')[0])}<b class="${r.pnl==null?'':cls(r.pnl)}">${r.pnl==null?'&ndash;':cmp(r.pnl)}</b>${esc(r.label.split(' ').slice(1).join(' '))}</div>`).join('')+'</div>';
+ s+='<div class="mut" style="font-size:11px;margin-top:6px">Each bar is one New York day: closed trades plus the change in open trades, against today\'s goal (&#9733; = goal reached). Past days run from the desk\'s last look of one day to its last look of the next. A dash is a day before the books started.</div></div>';
+ return s}
 function goalBar(d){const G=d.goal,H=d.halt_usd,p=d.day_pnl,top=Math.max(G,p);
  const X=v=>v<0?30-Math.min(1,-v/H)*30:30+v/top*69;const z=X(0),pv=X(Math.max(p,-H));
  let s=`<div class="fill" style="left:${Math.min(z,pv)}%;width:${Math.abs(pv-z)}%;background:${p>=0?'#3fb950':'#f85149'};border-radius:4px"></div>`;
- [[-H,'halt '+usd(-H)],[-H/2,usd(-H/2)],[0,'$0'],[G*.25,'25%'],[G*.5,'50%'],[G*.75,'75%'],[G,'goal '+usd(G)]].forEach(([v,l])=>{s+=`<div class="tick" style="left:${X(v)}%"></div><div class="gl" style="left:${Math.min(95,Math.max(4,X(v)))}%;top:30px">${l}</div>`});
+ [[-H,'halt '+usd(-H)],[-H/2,''],[0,'$0'],[G*.25,''],[G*.5,'50%'],[G*.75,''],[G,'goal '+usd(G)]].forEach(([v,l],i,a)=>{s+=`<div class="tick" style="left:${X(v)}%"></div>`+(l?`<div class="gl" style="left:${X(v)}%;top:30px;${i==0?'transform:none':i==a.length-1?'transform:translateX(-100%)':''}">${l}</div>`:'')});
  s+=`<div class="gl" style="left:${Math.min(95,Math.max(5,pv))}%;top:-19px;color:${p>=0?'#3fb950':'#f85149'};font-weight:700">${usd(p,1)}</div>`;
+ {const gh=goalHist(d);if($('goalhist').dataset.h!==gh){$('goalhist').dataset.h=gh;$('goalhist').innerHTML=gh;if(gh)GH.first=false}}
  $('goalbar').innerHTML=s;$('goaltxt').innerHTML=`Goal ${usd(G)} &middot; today ${usd(p,1)} &middot; `+(p>=G?'<b class="up">GOAL REACHED</b>':p>=0?Math.round(p/G*100)+'% of the way':'below zero');}
 /* ---------- live map ---------- */
 const NS='http://www.w3.org/2000/svg';
@@ -989,13 +1142,24 @@ async function refresh(){if(PUB&&PG.busy)return;PG.busy=true;
  try{if(PUB){D=await snap();PG.err='';pubPrep(D)}else{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)throw new Error(await r.text());D=await r.json()}}
  catch(e){PG.busy=false;if(PUB){PG.err=e.message||'failed';pubBar();if(!D){$('status').className='pill bad';$('status').textContent=PG.err=='none yet'?'NO SNAPSHOT YET':'SNAPSHOT NOT REACHABLE'}return}
   $('status').className='pill bad';$('status').textContent="DASHBOARD CAN'T READ DESK";return}
- PG.busy=false;
+ PG.busy=false;{const u=$('upd');u.classList.remove('tick');void u.offsetWidth;u.classList.add('tick')}
  for(const f of [()=>render(D),()=>FLOW.update(D),()=>TAPE.draw(),()=>SET.plan()]){try{f()}catch(e){console.error(e)}}
  if(PUB){pubBar();const a=pubAge();if(a!=null&&a>180){$('status').className='pill bad';$('status').textContent='NO NEW SNAPSHOT'}}}
 if(PUB){document.body.classList.add('pub');document.querySelectorAll('.pubonly').forEach(e=>e.hidden=false);$('pubbar').style.display='block';
  $('upd').textContent='public copy, refreshed every '+Math.round(PUB.every/60*10)/10+' min';
  document.addEventListener('visibilitychange',()=>{const a=pubAge();if(!document.hidden&&(a==null||a>75))refresh()})}
 setInterval(()=>{document.querySelectorAll('.ago').forEach(e=>{e.textContent=ago(e.dataset.ts)});try{FLOW.second()}catch(e){}if(PUB)pubBar()},1000);
+$('obs').addEventListener('click',e=>{const h=e.target.closest('th[data-sort]');if(h){e.stopPropagation();const k=h.dataset.sort;if(OBS.sort==k)OBS.dir=-OBS.dir;else{OBS.sort=k;OBS.dir=(k=='pnl'||k=='opened')?-1:1}obsRender();return}
+ const f=e.target.closest('[data-obsf]');if(f){e.stopPropagation();OBS.f=f.dataset.obsf;obsRender()}});
+$('jump').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const el=document.querySelector(a.getAttribute('href'));if(el){e.preventDefault();el.scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'start'})}});
+(()=>{const links=[...document.querySelectorAll('#jump a')],map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+ if(window.IntersectionObserver){const seen=new Map();const io=new IntersectionObserver(es=>{es.forEach(x=>seen.set(x.target.id,x.isIntersecting));const id=[...map.keys()].find(k=>seen.get(k));links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+id))},{rootMargin:'-110px 0px -55% 0px'});
+  map.forEach((a,id)=>{const el=$(id);if(el)io.observe(el)})}
+ if(!REDUCE&&window.IntersectionObserver){const io2=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io2.unobserve(x.target)}}),{rootMargin:'0px 0px -4% 0px'});
+  document.querySelectorAll('main > *').forEach(el=>{el.classList.add('rv');io2.observe(el)})}
+ const tt=$('totop');window.addEventListener('scroll',()=>tt.classList.toggle('on',scrollY>700),{passive:true});tt.addEventListener('click',()=>scrollTo({top:0,behavior:REDUCE?'auto':'smooth'}));
+ document.addEventListener('pointerdown',e=>{if(REDUCE)return;const b=e.target.closest('button');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),dd=Math.max(r.width,r.height)*2,x=document.createElement('span');
+  x.className='rip';x.style.cssText=`width:${dd}px;height:${dd}px;left:${e.clientX-r.left-dd/2}px;top:${e.clientY-r.top-dd/2}px`;b.appendChild(x);setTimeout(()=>x.remove(),600)})})();
 $('idper').addEventListener('click',e=>{const k=e.target.dataset.per;if(k&&D){idPer=k;ideasRender(D)}});
 $('idacct').addEventListener('change',e=>{idAcct=e.target.value;if(D)ideasRender(D)});
 refresh();setInterval(refresh,PUB?PUB.every*1000:5000);
