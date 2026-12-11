@@ -351,6 +351,7 @@ const $=id=>document.getElementById(id);
 const usd=(x,s)=>(s&&x>0?'+':'')+(x<0?'-':'')+'$'+Math.abs(x).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const cls=x=>x>0?'up':x<0?'dn':'';
 const px=x=>x==null?'-':x>=100?x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):x>=1?x.toFixed(4):x>=1e-6?x.toPrecision(5):x.toFixed(10).replace(/0+$/,'');
+const TX=p=>!!p&&(p.exit_rule=='cross'||p.exit_rule=='vote'),TXW='exits when the trend turns',tgt2=p=>TX(p)?'<span class="mut" title="No fixed profit target: the trade closes when its trend signal turns, or at the stop">'+TXW+'</span>':px2(p.target,p.class);
 const px2=(x,c)=>x==null?'-':(c=='stock'||c=='metal')?x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):px(x);
 const num=x=>x==null?'-':Math.abs(x)>=1e9?(x/1e9).toFixed(2)+'B':Math.abs(x)>=1e6?(x/1e6).toFixed(2)+'M':Math.abs(x)>=1e4?(x/1e3).toFixed(1)+'k':Math.abs(x)>=100?x.toFixed(0):Math.abs(x)>=1?x.toFixed(2):x.toPrecision(3);
 const t=s=>new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -376,11 +377,11 @@ function bkLine(b){const s=v=>v<0?'&minus; '+usd(-v):'+ '+usd(v),D=D_||{};
  <span>${b.ok?'matches the account value':'account value is '+usd(D.equity)+', a gap of '+usd(b.gap,1)}</span></div>`}
 function tile(k,v,sub,c,tip){return `<div class="card"${tip?` title="${esc(tip)}"`:''}><div class="k">${k}</div><div class="v ${c||''}">${v}</div><div class="mut" style="font-size:12px">${sub||''}</div></div>`}
 function candles(p){const b=p.bars;if(PUB)return '<div class="mut" style="font-size:12px;margin-top:6px">The price chart is on the desk\'s own screen only.</div>';if(!b.length)return '<div class="mut">chart unavailable</div>';
- const w=320,h=150,lv=[p.target,p.entry,p.stop,p.live].filter(v=>v!=null&&isFinite(v));
+ const w=320,h=150,lv=[TX(p)?null:p.target,p.entry,p.stop,p.live].filter(v=>v!=null&&isFinite(v));
  const lo=Math.min(...b.map(x=>x[3]),...lv),hi=Math.max(...b.map(x=>x[2]),...lv);
  const Y=y=>h-8-(y-lo)/(hi-lo||1)*(h-16),bw=(w-50)/b.length;let s=`<svg viewBox="0 0 ${w} ${h}">`;
  b.forEach((x,i)=>{const c=x[4]>=x[1]?'#3fb950':'#f85149',cx=i*bw+bw/2;s+=`<line x1="${cx}" x2="${cx}" y1="${Y(x[2])}" y2="${Y(x[3])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Math.min(Y(x[1]),Y(x[4]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(x[1])-Y(x[4])))}" fill="${c}"/>`});
- const L=[[p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop'],[p.live,'#79c0ff','now']].filter(x=>x[0]!=null&&isFinite(x[0])).map(([v,c,l])=>({c,l,y:Y(v)})).sort((a,z)=>a.y-z.y);
+ const L=[[TX(p)?null:p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop'],[p.live,'#79c0ff','now']].filter(x=>x[0]!=null&&isFinite(x[0])).map(([v,c,l])=>({c,l,y:Y(v)})).sort((a,z)=>a.y-z.y);
  const ly=L.map(o=>Math.max(9,o.y+3.5));for(let i=1;i<ly.length;i++)ly[i]=Math.max(ly[i],ly[i-1]+11);   // labels that would sit on top of each other are pushed apart
  const n=ly.length;if(n&&ly[n-1]>h-3){ly[n-1]=h-3;for(let i=n-2;i>=0;i--)ly[i]=Math.min(ly[i],ly[i+1]-11)}
  L.forEach((o,i)=>{s+=`<line x1="0" x2="${w-50}" y1="${o.y}" y2="${o.y}" stroke="${o.c}" stroke-dasharray="${o.l=='now'?'2 2':'5 3'}"/><line x1="${w-50}" x2="${w-45}" y1="${o.y}" y2="${ly[i]-3.5}" stroke="${o.c}"/><text x="${w-43}" y="${ly[i]}" fill="#c9d1d9" font-size="10">${o.l}</text>`});
@@ -494,11 +495,11 @@ const base=a=>{let x=String(a||'').replace(/-HL$/,'');return x=='kPEPE'?'PEPE':x
 function pubSheet(a){const d=D||{},open=[];(d.positions||[]).forEach(p=>{if(same(p.asset,a))open.push({who:'Main desk',ci:0,p})});
  (d.twins||[]).forEach((x,i)=>(x.open||[]).forEach(p=>{if(same(p.asset,a))open.push({who:String(x.label).split(':')[0],ci:i+1,p})}));
  const cl=(open[0]&&open[0].p.class)||'',closed=(d.closed||[]).filter(c=>same(c.asset,a)).slice(0,6);
- const lv=o=>{const p=o.p,L=[[p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop']].filter(x=>x[0]!=null&&isFinite(x[0]));if(L.length<2)return '';
+ const lv=o=>{const p=o.p,L=[[TX(p)?null:p.target,'#3fb950','target'],[p.entry,'#e6edf3','entry'],[p.stop,'#f85149','stop']].filter(x=>x[0]!=null&&isFinite(x[0]));if(L.length<2)return '';
   const v=L.map(x=>x[0]),lo=Math.min(...v),hi=Math.max(...v),Y=y=>8+(hi-y)/(hi-lo||1)*134;
   return '<div class="lvl">'+L.map(([y,c,l])=>`<div style="top:${Y(y).toFixed(1)}px;border-color:${c}"><span style="color:${c}">${l} ${px2(y,p.class)}${l!='entry'&&p.entry?` (${((y/p.entry-1)*100).toFixed(2)}%)`:''}</span></div>`).join('')+'</div>'};
  const tr=open.map(o=>{const p=o.p,inv=p.qty!=null&&p.entry!=null?Math.abs(+p.qty*p.entry):null;return `<div class="sub"><h3><span class="sdot" style="background:${scol(o.ci)}"></span>${esc(o.who)} &middot; ${esc((p.side||'').toLowerCase())}${o.ci?' <span class="tg">PRETEND</span>':''}</h3>${lv(o)}
-  <div class="kv"><span>Opened</span><b>${p.opened?t(p.opened):'-'}</b><span>Size</span><b>${num(+p.qty)}</b><span>Entry</span><b>${px2(p.entry,p.class)}</b><span>Invested</span><b>${inv==null?'-':usd(inv)}</b><span>Stop</span><b>${px2(p.stop,p.class)}</b><span>Target</span><b>${px2(p.target,p.class)}</b><span>Open result</span><b class="${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</b></div></div>`}).join('')
+  <div class="kv"><span>Opened</span><b>${p.opened?t(p.opened):'-'}</b><span>Size</span><b>${num(+p.qty)}</b><span>Entry</span><b>${px2(p.entry,p.class)}</b><span>Invested</span><b>${inv==null?'-':usd(inv)}</b><span>Stop</span><b>${px2(p.stop,p.class)}</b><span>Target</span><b>${tgt2(p)}</b><span>Open result</span><b class="${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</b></div></div>`}).join('')
   ||'<div class="sub"><h3>Open trades</h3><div class="mut">No account holds a trade in this market right now.</div></div>';
  const cs=closed.length?`<div class="sub"><h3>Closed trades of the main desk</h3>${closed.map(c=>`<div class="vd" style="grid-template-columns:110px 60px 1fr"><span class="mut">${t(c.closed)}</span><span>${esc((c.side||'').toLowerCase())}</span><b class="${cls(c.pnl)}" style="text-align:right">${usd(c.pnl,1)}</b></div>`).join('')}</div>`:'';
  const sym=tvSym(a,cl);
@@ -695,7 +696,7 @@ function openByStrategy(d){const groups=[{label:'Main desk',key:'main',ci:0,open
   return r||a.g.ci-b.g.ci||(+new Date(a.p.opened||0))-(+new Date(b.p.opened||0))||a.j-b.j});
  const cols=OCOLS.filter(c=>!(PUB&&c[0]=='price'));
  s+='<div class="obsw"><table class="obs"><thead><tr>'+cols.map(c=>{const on=OBS.sort==c[0];return `<th class="so ${c[3]}${on?' on':''}" data-sort="${c[0]}" aria-sort="${on?(OBS.dir>0?'ascending':'descending'):'none'}" title="Sort by ${c[1].toLowerCase()}">${c[1]}<i>${on?(OBS.dir>0?'&#9650;':'&#9660;'):'&#8645;'}</i></th>`}).join('')+'</tr></thead><tbody>';
- rows.forEach(({g,p,live})=>{s+=`<tr data-asset="${esc(p.asset)}" style="cursor:pointer" title="Open ${esc(p.asset)}"><td style="white-space:nowrap"><span class="sdot" style="background:${scol(g.ci)}"></span><span title="${esc(g.label)}">${esc(short(g.label))}</span>${g.main?'':' <span class="tg">PRETEND</span>'}</td><td><b>${esc(p.asset)}</b></td><td>${esc((p.side||'').toLowerCase())}</td><td class="mut">${p.opened?t(p.opened):'-'}</td><td class="n">${num(+p.qty)}</td><td class="n">${px2(p.entry,p.class)}</td><td class="n" title="Size times entry price: the money put into this trade when it opened">${p.qty==null||p.entry==null?'-':usd(Math.abs(+p.qty*p.entry))}</td><td class="n">${px2(p.stop,p.class)}</td><td class="n">${px2(p.target,p.class)}</td>`
+ rows.forEach(({g,p,live})=>{s+=`<tr data-asset="${esc(p.asset)}" style="cursor:pointer" title="Open ${esc(p.asset)}"><td style="white-space:nowrap"><span class="sdot" style="background:${scol(g.ci)}"></span><span title="${esc(g.label)}">${esc(short(g.label))}</span>${g.main?'':' <span class="tg">PRETEND</span>'}</td><td><b>${esc(p.asset)}</b></td><td>${esc((p.side||'').toLowerCase())}</td><td class="mut">${p.opened?t(p.opened):'-'}</td><td class="n">${num(+p.qty)}</td><td class="n">${px2(p.entry,p.class)}</td><td class="n" title="Size times entry price: the money put into this trade when it opened">${p.qty==null||p.entry==null?'-':usd(Math.abs(+p.qty*p.entry))}</td><td class="n">${px2(p.stop,p.class)}</td><td class="n">${tgt2(p)}</td>`
   +(PUB?'':`<td class="n" title="${g.main?'Live price':'Price at this account&#39;s last check'+(p.last_at?' ('+t(p.last_at)+')':'')}">${px2(live,p.class)}</td>`)+`<td class="n ${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</td></tr>`});
  const shownPnl=rows.reduce((a,r)=>a+(r.p.open_pnl||0),0),shownInv=rows.reduce((a,r)=>a+(r.p.qty==null||r.p.entry==null?0:Math.abs(+r.p.qty*r.p.entry)),0);
  const ci=cols.findIndex(c=>c[0]=='inv');s+=`</tbody><tfoot><tr class="otot"><td colspan="${ci}">${rows.length} trade${rows.length==1?'':'s'} shown${OBS.f=='all'?'':' (one strategy)'}</td><td class="n">${usd(shownInv)}</td><td colspan="${cols.length-ci-2}"></td><td class="n ${cls(shownPnl)}">${usd(shownPnl,1)}</td></tr></tfoot></table></div>`;
@@ -710,7 +711,7 @@ function dayTable(d){const r=d.days||[];if(!r.length)return '<div class="mut">No
  return '<table><tr><th>Day (New York time)</th><th>Trades closed</th><th>Won</th><th>Result after costs</th><th>Costs</th></tr>'+r.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.trades}</td><td>${x.wins}</td><td class="${cls(x.pnl)}">${usd(x.pnl,1)}</td><td class="mut">${usd(x.fees)}</td></tr>`).join('')
   +'</table><div class="mut" style="font-size:11px;margin-top:6px">Main desk only, by the day a trade closed. A trade that closed in pieces counts once. Results of simulated trades are estimates.</div>'}
 function posCard(p){return `<div class="card" data-asset="${esc(p.asset)}"><div style="display:flex;justify-content:space-between"><b>${esc(p.asset)} <span class="mut">${esc(p.side)}</span></b><b class="${cls(p.open_pnl)}">${usd(p.open_pnl,1)}</b></div>
-  <div class="mut" style="font-size:12px">${num(+p.qty)} @ ${px2(p.entry,p.class)}${PUB?'':' &middot; now '+px2(p.live,p.class)} &middot; stop ${px2(p.stop,p.class)} &middot; target ${px2(p.target,p.class)} &middot; ${esc(p.mode)}</div>${p.stop_at?`<div class="mut" style="font-size:11px">Stop kept: ${esc(p.stop_at)}</div>`:''}${candles(p)}<div class="mut" style="font-size:11px;margin-top:4px">${p.bars.length?esc(p.bars_label||'')+' bars &middot; ':''}${PUB?'Click for what the public copy shows about it':'Click for the order book and full order details'} &rarr;</div></div>`}
+  <div class="mut" style="font-size:12px">${num(+p.qty)} @ ${px2(p.entry,p.class)}${PUB?'':' &middot; now '+px2(p.live,p.class)} &middot; stop ${px2(p.stop,p.class)} &middot; ${TX(p)?TXW:'target '+px2(p.target,p.class)} &middot; ${esc(p.mode)}</div>${p.stop_at?`<div class="mut" style="font-size:11px">Stop kept: ${esc(p.stop_at)}</div>`:''}${candles(p)}<div class="mut" style="font-size:11px;margin-top:4px">${p.bars.length?esc(p.bars_label||'')+' bars &middot; ':''}${PUB?'Click for what the public copy shows about it':'Click for the order book and full order details'} &rarr;</div></div>`}
 function render(d){
  const alive=d.heartbeat_s!=null&&d.heartbeat_s<300;$('status').className='pill '+(d.paused||!alive?'bad':'ok');
  $('status').textContent=d.paused?'PAUSED: '+d.paused:alive?'RUNNING':'DESK NOT RUNNING ('+(d.heartbeat_s==null?'no heartbeat':Math.round(d.heartbeat_s/60)+' min since last check')+')';
@@ -986,7 +987,7 @@ function nodeView(id){const d=D,n=d.flow.nodes[id],meta=FLOW.nodes.find(x=>x.id=
    return `<tr><td style="white-space:nowrap">${t(e.ts)}</td><td><a class="as" data-asset="${esc(e.asset)}">${esc(e.asset)}</a></td><td>${esc(e.side)}</td><td style="white-space:nowrap">${vtag(v.verdict)}</td><td class="mut">${esc(v.why)}</td></tr>`}).join('')+'</table>'
    :'<div class="mut">Nothing has reached this step recently.</div>';
   if(id=='scout')body='<h3>Which method trades what</h3>'+planTable(d)+'<div class="note" style="margin-bottom:14px">Change any of this with the Settings button at the top of the page.</div><h3>Recent ideas</h3>'+body}
- else if(id=='watch'){body=(d.positions.length?'<table><tr><th>Market</th><th>Side</th><th>Entry</th><th>Now</th><th>Stop</th><th>Target</th><th>Open P&amp;L</th><th>Where the stop is kept</th></tr>'+d.positions.map(p=>`<tr><td><a class="as" data-asset="${esc(p.asset)}">${esc(p.asset)}</a></td><td>${esc(p.side)}</td><td>${px2(p.entry,p.class)}</td><td>${px2(p.live,p.class)}</td><td>${px2(p.stop,p.class)}</td><td>${px2(p.target,p.class)}</td><td class="${cls(p.open_pnl)}">${usd(p.open_pnl,1)}</td><td class="mut">${esc(p.stop_at||'')}</td></tr>`).join('')+'</table>':'<div class="mut">No open trades to guard right now.</div>')
+ else if(id=='watch'){body=(d.positions.length?'<table><tr><th>Market</th><th>Side</th><th>Entry</th><th>Now</th><th>Stop</th><th>Target</th><th>Open P&amp;L</th><th>Where the stop is kept</th></tr>'+d.positions.map(p=>`<tr><td><a class="as" data-asset="${esc(p.asset)}">${esc(p.asset)}</a></td><td>${esc(p.side)}</td><td>${px2(p.entry,p.class)}</td><td>${px2(p.live,p.class)}</td><td>${px2(p.stop,p.class)}</td><td>${tgt2(p)}</td><td class="${cls(p.open_pnl)}">${usd(p.open_pnl,1)}</td><td class="mut">${esc(p.stop_at||'')}</td></tr>`).join('')+'</table>':'<div class="mut">No open trades to guard right now.</div>')
    +'<h3 style="margin-top:14px">Recent exits</h3>'+(d.feed.filter(e=>e.kind=='exit').slice(0,20).map(feedRow).join('')||'<div class="mut">None yet.</div>')}
  else if(id=='twins'){body=twinTable(d)+d.twins.map(x=>`<div class="note"><b>${esc(x.label)}</b>: ${esc(x.about)}</div>`).join('')}
  else if(id=='logger'){body='<h3>Learning book (estimates)</h3>'+learnHtml(d)+'<h3 style="margin-top:16px">Latest log entries</h3>'+d.feed.slice(0,80).map(feedRow).join('')}
@@ -1032,7 +1033,7 @@ const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='
   if(window.LightweightCharts&&b.length){try{lwDraw();return}catch(e){console.error(e);lwKill()}}else lwKill();
   if(!b.length){box.innerHTML='<div class="mut" style="padding:40px 10px">No chart data for this market at this bar size right now.</div>';tip.style.display='none';return}
   const p=d.position;let lo=Math.min(...b.map(x=>x[3])),hi=Math.max(...b.map(x=>x[2]));const lines=[];
-  if(p)lines.push([p.target,'target','#3fb950','6 4'],[p.entry,'entry','#e6edf3','6 4'],[p.stop,'stop','#f85149','6 4']);
+  if(p){if(!TX(p))lines.push([p.target,'target','#3fb950','6 4']);lines.push([p.entry,'entry','#e6edf3','6 4'],[p.stop,'stop','#f85149','6 4'])}
   if(d.live!=null)lines.push([d.live,'now','#79c0ff','2 3']);
   lines.forEach(l=>{lo=Math.min(lo,l[0]);hi=Math.max(hi,l[0])});
   const pad=(hi-lo||hi*.01||1)*.06;lo-=pad;hi+=pad;const n=b.length,bw=(CW-CPR)/n,top=8,bot=CH-CPB-CVH-6,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top),vmax=Math.max(...b.map(x=>x[5]))||1;
@@ -1068,7 +1069,7 @@ const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='
   s+=side(cb,x0,'#338ced')+side(ca,x1,'#e76624')+`<line x1="${X(mid)}" x2="${X(mid)}" y1="16" y2="${DH-DPB}" stroke="#8b949e" stroke-dasharray="3 3"/>`;
   s+=`<rect x="2" y="3" width="10" height="10" rx="2" fill="#338ced"/><text x="16" y="12" fill="#e6edf3" font-size="11">Buyers (bids)</text><rect x="${PW-12}" y="3" width="10" height="10" rx="2" fill="#e76624"/><text x="${PW-16}" y="12" text-anchor="end" fill="#e6edf3" font-size="11">Sellers (asks)</text>`;
   s+=`<text x="0" y="${DH-5}" fill="#8b949e" font-size="11">${P(x0)}</text><text x="${X(mid)}" y="${DH-5}" text-anchor="middle" fill="#8b949e" font-size="11">middle ${P(mid)}</text><text x="${PW}" y="${DH-5}" text-anchor="end" fill="#8b949e" font-size="11">${P(x1)}</text>`;
-  if(d.position){const p=d.position;[['stop',p.stop,'#f85149'],['entry',p.entry,'#e6edf3'],['target',p.target,'#3fb950']].forEach(([l,v,c])=>{if(v>x0&&v<x1)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="28" y2="${DH-DPB}" stroke="${c}" stroke-dasharray="5 3"/><text x="${X(v)+3}" y="38" fill="#e6edf3" font-size="10" style="paint-order:stroke;stroke:#0f141b;stroke-width:3px">your ${l}</text>`})}
+  if(d.position){const p=d.position;[['stop',p.stop,'#f85149'],['entry',p.entry,'#e6edf3'],['target',TX(p)?null:p.target,'#3fb950']].forEach(([l,v,c])=>{if(v!=null&&v>x0&&v<x1)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="28" y2="${DH-DPB}" stroke="${c}" stroke-dasharray="5 3"/><text x="${X(v)+3}" y="38" fill="#e6edf3" font-size="10" style="paint-order:stroke;stroke:#0f141b;stroke-width:3px">your ${l}</text>`})}
   if(hd!=null&&hd<=PW){const pr=x0+hd/PW*(x1-x0),isBid=pr<mid;let cum=0;if(isBid){for(const c of cb){if(c[0]>=pr)cum=c[1];else break}}else{for(const c of ca){if(c[0]<=pr)cum=c[1];else break}}
    s+=`<line x1="${hd}" x2="${hd}" y1="16" y2="${DH-DPB}" stroke="#e6edf3" stroke-dasharray="2 3"/><circle cx="${hd}" cy="${Y(cum)}" r="4" fill="${isBid?'#338ced':'#e76624'}" stroke="#0f141b" stroke-width="2"/>`;
    tip.innerHTML=`<b>${P(pr)}</b> <span class="mut">(${((pr/mid-1)*100).toFixed(3)}% from the middle)</span><br><span class="sw" style="background:${isBid?'#338ced':'#e76624'}"></span>${isBid?'Buyers down to here':'Sellers up to here'}: <b>${num(cum)} ${esc(unit())}</b><br>worth about <b>${usd(cum*mid)}</b>`;
@@ -1104,10 +1105,10 @@ const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='
    <div class="mut" style="font-size:12px;text-align:right">${p.r_now>=0?'+':''}${p.r_now.toFixed(2)} R &nbsp;(1 R is the amount put at risk)</div>
    <div class="prog"><div style="position:absolute;left:${Math.min(pe,pn)}%;width:${Math.abs(pn-pe)}%;top:0;bottom:0;background:${p.open_pnl>=0?'#3fb950':'#f85149'};border-radius:5px"></div><i style="left:${pn}%"></i>
     <span class="pl" style="left:${Math.max(10,Math.min(90,pn))}%;top:-19px;color:var(--txt);font-weight:600">now ${P(p.live)}</span>
-    <span class="pl" style="left:0;top:15px;transform:none">stop ${P(p.stop)}</span><span class="pl" style="left:${Math.max(30,Math.min(70,pe))}%;top:15px">entry ${P(p.entry)}</span><span class="pl" style="left:100%;top:15px;transform:translateX(-100%)">target ${P(p.target)}</span></div>
+    <span class="pl" style="left:0;top:15px;transform:none">stop ${P(p.stop)}</span><span class="pl" style="left:${Math.max(30,Math.min(70,pe))}%;top:15px">entry ${P(p.entry)}</span><span class="pl" style="left:100%;top:15px;transform:translateX(-100%)">${TX(p)?'far safety level '+P(p.target):'target '+P(p.target)}</span></div>
    <div class="kv"><span>Size</span><b>${num(p.qty)} ${esc(unit())} &nbsp;(${usd(p.qty*p.entry)} at entry)</b>
     <span>${moved?'Trailing stop':'Stop-loss'}</span><b>${P(p.stop)} &nbsp;(${away(p.stop).toFixed(2)}% away, ${atStop>=0&&moved?'locks in about':'loses about'} ${usd(risk)}${moved?'; it began at '+P(p.stop0):''})</b>
-    <span>Target</span><b>${P(p.target)} &nbsp;(${away(p.target).toFixed(2)}% away, gains about ${usd(reward)})</b>
+    <span>Target</span><b>${TX(p)?'none fixed: it '+TXW+' (or at the stop). A far safety level stays at '+P(p.target)+', '+away(p.target).toFixed(2)+'% away':P(p.target)+' &nbsp;('+away(p.target).toFixed(2)+'% away, gains about '+usd(reward)+')'}</b>
     <span>Method</span><b>${esc(d.limits.method||'-')} &nbsp;(${esc(d.limits.bar)} bars)</b>
     <span>Opened</span><b>${t(p.opened)} &nbsp;(${dur(held)} ago)</b>
     <span>Time limit</span><b>${left>0?'closes at the market price in '+dur(left):'due to close now'}</b>
@@ -1117,7 +1118,7 @@ const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='
    <table><tr><th>Order</th><th>Price</th><th>Status</th></tr>
     <tr><td>Entry: ${short?'sell':'buy'}</td><td>${P(p.entry)}</td><td>&#10003; filled ${t(p.opened)}</td></tr>
     <tr><td>Stop-loss: ${short?'buy back':'sell'}</td><td>${P(p.stop)}</td><td>armed: ${esc(p.stop_at||'watched by the desk')}</td></tr>
-    <tr><td>Target: ${short?'buy back':'sell'}</td><td>${P(p.target)}</td><td>armed, watched by the desk</td></tr>
+    ${TX(p)?`<tr><td>Trend turns: ${short?'buy back':'sell'}</td><td>market</td><td>checked at each look by the desk</td></tr><tr><td>Far safety level</td><td>${P(p.target)}</td><td>watched by the desk</td></tr>`:`<tr><td>Target: ${short?'buy back':'sell'}</td><td>${P(p.target)}</td><td>armed, watched by the desk</td></tr>`}
     <tr><td>Time limit: ${short?'buy back':'sell'}</td><td>market</td><td>${left>0?'in '+dur(left):'due now'}</td></tr></table>`+br+hist}
  function why(){const w=$('d-why'),x=d.decision;if(!x){w.innerHTML='<h3>How the agents decided</h3><div class="mut">The desk has not raised an idea in this market recently.</div>';return}
   w.innerHTML=`<h3>How the agents decided<span class="mut" style="text-transform:none;letter-spacing:0">· ${t(x.ts)} · ${esc(x.direction||'')}</span><span class="tag ${x.outcome=='TRADE'?'TRADE':'NO'}" style="margin-left:auto">${x.outcome=='TRADE'?'TRADED':'NO TRADE'}</span></h3>`
@@ -1157,7 +1158,7 @@ const DET=(()=>{let asset=null,tf='auto',timer=null,d=null,hc=null,hd=null,rng='
   lw.last=C.length?C[C.length-1].time:0;
   const p=d.position,lk=p?[p.entry,p.stop,p.target].join('|'):'';   // the open trade's levels, as lines across the chart
   if(lk!==lw.lk){lw.lines.forEach(l=>lw.candle.removePriceLine(l));
-   lw.lines=p?[[p.target,'target','#3fb950'],[p.entry,'entry','#e6edf3'],[p.stop,'stop','#f85149']].filter(x=>x[0]!=null).map(([v,t,c])=>lw.candle.createPriceLine({price:+v,color:c,lineWidth:1,lineStyle:L.LineStyle.Dashed,axisLabelVisible:true,title:t})):[];lw.lk=lk}
+   lw.lines=p?[[TX(p)?null:p.target,'target','#3fb950'],[p.entry,'entry','#e6edf3'],[p.stop,'stop','#f85149']].filter(x=>x[0]!=null).map(([v,t,c])=>lw.candle.createPriceLine({price:+v,color:c,lineWidth:1,lineStyle:L.LineStyle.Dashed,axisLabelVisible:true,title:t})):[];lw.lk=lk}
   const M=lwMarks(rows),mkk=JSON.stringify(M);if(mkk!==lw.mkk){lw.mk.setMarkers(M);lw.mkk=mkk}}
  function trades(){const w=$('d-trades'),x=d.trades||[];if(!x.length){w.style.display='none';return}w.style.display='';
   w.innerHTML='<h3>Latest trades in the market<span class="mut" style="text-transform:none;letter-spacing:0">· Coinbase</span></h3><table><tr><th>Time</th><th>Who moved</th><th>Price</th><th>Size</th></tr>'
