@@ -262,6 +262,7 @@ table.obs td.n,table.obs th.n{text-align:right}
 table.obs tr[data-asset] td{transition:background .15s,box-shadow .15s}table.obs tr[data-asset]:hover td{background:rgba(88,166,255,.13)}
 table.obs tr[data-asset]:hover td:first-child{box-shadow:inset 3px 0 0 #58a6ff}
 table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
+.obsw{overflow:auto}.obsw.lim{overscroll-behavior:contain}.obsw.lim thead th{position:sticky;top:0;z-index:2;background:#111821}.obsw.lim tfoot td{position:sticky;bottom:0;z-index:2;background:#111821;box-shadow:0 -1px 0 var(--line)}
 /* equal heights, the chart window, remembered choices (2026-12-10 4:04 PM ET) */
 .duo{align-items:stretch}#sec-goal,#sec-eq{display:flex;flex-direction:column}
 #eqwrap{flex:1 1 auto;min-height:var(--eqh,170px)}#eqchart{position:absolute;inset:0}#eqchart svg{position:absolute;left:0;top:0}
@@ -693,7 +694,7 @@ function openByStrategy(d){const groups=[{label:'Main desk',key:'main',ci:0,open
  rows.sort((a,b)=>{const x=k(a),y=k(b);let r=0;if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;if(x!=null&&y!=null)r=(typeof x=='string'?x.localeCompare(y):x-y)*OBS.dir;
   return r||a.g.ci-b.g.ci||(+new Date(a.p.opened||0))-(+new Date(b.p.opened||0))||a.j-b.j});
  const cols=OCOLS.filter(c=>!(PUB&&c[0]=='price'));
- s+='<div style="overflow-x:auto"><table class="obs"><thead><tr>'+cols.map(c=>{const on=OBS.sort==c[0];return `<th class="so ${c[3]}${on?' on':''}" data-sort="${c[0]}" aria-sort="${on?(OBS.dir>0?'ascending':'descending'):'none'}" title="Sort by ${c[1].toLowerCase()}">${c[1]}<i>${on?(OBS.dir>0?'&#9650;':'&#9660;'):'&#8645;'}</i></th>`}).join('')+'</tr></thead><tbody>';
+ s+='<div class="obsw"><table class="obs"><thead><tr>'+cols.map(c=>{const on=OBS.sort==c[0];return `<th class="so ${c[3]}${on?' on':''}" data-sort="${c[0]}" aria-sort="${on?(OBS.dir>0?'ascending':'descending'):'none'}" title="Sort by ${c[1].toLowerCase()}">${c[1]}<i>${on?(OBS.dir>0?'&#9650;':'&#9660;'):'&#8645;'}</i></th>`}).join('')+'</tr></thead><tbody>';
  rows.forEach(({g,p,live})=>{s+=`<tr data-asset="${esc(p.asset)}" style="cursor:pointer" title="Open ${esc(p.asset)}"><td style="white-space:nowrap"><span class="sdot" style="background:${scol(g.ci)}"></span><span title="${esc(g.label)}">${esc(short(g.label))}</span>${g.main?'':' <span class="tg">PRETEND</span>'}</td><td><b>${esc(p.asset)}</b></td><td>${esc((p.side||'').toLowerCase())}</td><td class="mut">${p.opened?t(p.opened):'-'}</td><td class="n">${num(+p.qty)}</td><td class="n">${px2(p.entry,p.class)}</td><td class="n" title="Size times entry price: the money put into this trade when it opened">${p.qty==null||p.entry==null?'-':usd(Math.abs(+p.qty*p.entry))}</td><td class="n">${px2(p.stop,p.class)}</td><td class="n">${px2(p.target,p.class)}</td>`
   +(PUB?'':`<td class="n" title="${g.main?'Live price':'Price at this account&#39;s last check'+(p.last_at?' ('+t(p.last_at)+')':'')}">${px2(live,p.class)}</td>`)+`<td class="n ${cls(p.open_pnl||0)}">${p.open_pnl==null?'-':usd(p.open_pnl,1)}</td></tr>`});
  const shownPnl=rows.reduce((a,r)=>a+(r.p.open_pnl||0),0),shownInv=rows.reduce((a,r)=>a+(r.p.qty==null||r.p.entry==null?0:Math.abs(+r.p.qty*r.p.entry)),0);
@@ -701,7 +702,10 @@ function openByStrategy(d){const groups=[{label:'Main desk',key:'main',ci:0,open
  if(idle.length)s+=`<div class="mut" style="font-size:12px;margin-top:6px">Nothing open: ${idle.map(g=>esc(short(g.label))).join(', ')}.</div>`;
  s+=`<div class="mut" style="font-size:11px;margin-top:4px">Click a column name to sort (click again to reverse), a strategy above to show only its trades, a row for its chart. The main desk's trades are valued at the live price; a practice twin's at the price of its own last check, every few minutes. Invested = size times entry price, the money put into the trade when it opened (for a bet on a fall, the value sold). An open result counts no exit costs yet. The results tape lists a trade once it has closed.</div>`;
  return [sum,s]}
-function obsRender(){if(!D)return;const [os,oh]=openByStrategy(D);$('obssum').textContent=os;if($('obs').dataset.h!==oh){$('obs').dataset.h=oh;$('obs').innerHTML=oh}}
+function obsRender(){if(!D)return;const [os,oh]=openByStrategy(D);$('obssum').textContent=os;if($('obs').dataset.h!==oh){const w0=$('obs').querySelector('.obsw'),st=w0?w0.scrollTop:0,sl=w0?w0.scrollLeft:0;$('obs').dataset.h=oh;$('obs').innerHTML=oh;
+ const w=$('obs').querySelector('.obsw');if(w){const tr=[...w.querySelectorAll('tbody tr')],h=x=>x?x.getBoundingClientRect().height:0;
+  if(tr.length>15){let m=h(w.querySelector('thead'))+h(w.querySelector('tfoot'))+2;for(let i=0;i<15;i++)m+=h(tr[i]);if(m>80){w.style.maxHeight=Math.ceil(m)+'px';w.classList.add('lim')}}else w.style.maxHeight='';
+  w.scrollTop=st;w.scrollLeft=sl}}}
 function dayTable(d){const r=d.days||[];if(!r.length)return '<div class="mut">No trade has closed yet.</div>';
  return '<table><tr><th>Day (New York time)</th><th>Trades closed</th><th>Won</th><th>Result after costs</th><th>Costs</th></tr>'+r.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.trades}</td><td>${x.wins}</td><td class="${cls(x.pnl)}">${usd(x.pnl,1)}</td><td class="mut">${usd(x.fees)}</td></tr>`).join('')
   +'</table><div class="mut" style="font-size:11px;margin-top:6px">Main desk only, by the day a trade closed. A trade that closed in pieces counts once. Results of simulated trades are estimates.</div>'}
