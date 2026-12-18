@@ -351,7 +351,7 @@ const $=id=>document.getElementById(id);
 const usd=(x,s)=>(s&&x>0?'+':'')+(x<0?'-':'')+'$'+Math.abs(x).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const cls=x=>x>0?'up':x<0?'dn':'';
 const px=x=>x==null?'-':x>=100?x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):x>=1?x.toFixed(4):x>=1e-6?x.toPrecision(5):x.toFixed(10).replace(/0+$/,'');
-const TX=p=>!!p&&(p.exit_rule=='cross'||p.exit_rule=='vote'),TXW='exits when the trend turns',tgt2=p=>TX(p)?'<span class="mut" title="No fixed profit target: the trade closes when its trend signal turns, or at the stop">'+TXW+'</span>':px2(p.target,p.class);
+const TX=p=>!!p&&!p.target_pct&&(p.exit_rule=='cross'||p.exit_rule=='vote'),TXW='exits when the trend turns',tgt2=p=>TX(p)?'<span class="mut" title="No fixed profit target: the trade closes when its trend signal turns, or at the stop">'+TXW+'</span>':px2(p.target,p.class);
 const px2=(x,c)=>x==null?'-':(c=='stock'||c=='metal')?x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):px(x);
 const num=x=>x==null?'-':Math.abs(x)>=1e9?(x/1e9).toFixed(2)+'B':Math.abs(x)>=1e6?(x/1e6).toFixed(2)+'M':Math.abs(x)>=1e4?(x/1e3).toFixed(1)+'k':Math.abs(x)>=100?x.toFixed(0):Math.abs(x)>=1?x.toFixed(2):x.toPrecision(3);
 const t=s=>new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
