@@ -320,12 +320,12 @@ table.obs tr.otot td{border-bottom:0;padding-top:8px;font-weight:600}
 <div id="sec-mk" class="own"></div>
 <div class="own"><h2>Markets: top 10 crypto (last 24 h) <span class="mut" style="text-transform:none;letter-spacing:0">&middot; click any card for its chart and order book</span></h2><div class="mk" id="mkc"></div></div>
 <div class="own"><h2>Meme coins (paper only, never real money)</h2><div class="mk" id="mkm"></div></div>
-<div class="own"><h2>Markets: top 10 stocks (last 24 h of trading)</h2><div class="mk" id="mks"></div></div>
+<div class="own"><h2>Markets: top 10 stocks <span class="mut" style="text-transform:none;letter-spacing:0">&middot; change since the last trading day's close &middot; chart = about the last trading day</span></h2><div class="mk" id="mks"></div></div>
 <div id="sec-pmk" class="pubonly" hidden>
 <div class="own-pub"><h2>Markets: top 10 crypto <span class="mut" style="text-transform:none;letter-spacing:0">&middot; last 24 h &middot; click any card for its chart and the desk's trades</span></h2><div class="mk pmk" id="pmkc"></div></div>
 <div class="own-pub"><h2>Meme coins (paper only, never real money)</h2><div class="mk pmk" id="pmkm"></div></div>
 <div class="own-pub"><h2>Markets: top 10 stocks</h2><div class="mk pmk" id="pmks"></div></div>
-<div class="mut pubnote" style="margin-top:6px">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:#58a6ff">TradingView</a>, from its own price feeds, so they can differ a little from the prices the desk used. The desk's own price data stays on the owner's screen (its providers allow it for the owner's own use only).</div>
+<div class="mut pubnote" style="margin-top:6px">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:#58a6ff">TradingView</a>, from its own price feeds, so they can differ a little from the prices the desk used. Each card's change is against the last trading day's close; stock prices marked D are 15 minutes late. The desk's own price data stays on the owner's screen (its providers allow it for the owner's own use only).</div>
 </div>
 <div class="two" id="sec-ev">
  <div class="card evcard"><h2>Latest decisions and events (newest first)</h2><div class="feed" id="feed"></div></div>
@@ -751,7 +751,7 @@ function spark(m){const b=m.bars;if(b.length<2)return '<div class="mut" style="h
  const v=b.map(x=>x[1]);if(m.live)v.push(m.live);const lo=Math.min(...v),hi=Math.max(...v),w=170,h=50;const up=v[v.length-1]>=v[0];const col=up?'#3fb950':'#f85149';
  const pts=v.map((y,i)=>(i/(v.length-1)*w).toFixed(1)+','+(h-3-(y-lo)/(hi-lo||1)*(h-6)).toFixed(1)).join(' ');
  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:50px"><polygon points="0,${h} ${pts} ${w},${h}" fill="${col}" opacity=".12"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`}
-function mcard(m,held){const f=m.bars.length?m.bars[0][1]:null;const ch=f&&m.live?(m.live/f-1)*100:null;
+function mcard(m,held){const f=m.ref||(m.bars.length?m.bars[0][1]:null);const ch=f&&m.live?(m.live/f-1)*100:null;
  return `<div class="card" data-asset="${esc(m.asset)}" title="Open chart and order book"><div style="display:flex;justify-content:space-between"><b>${esc(m.asset)}${held?' <span class="tg" style="background:#1d2d4a;color:#58a6ff">OPEN TRADE</span>':''}</b><span class="${ch==null?'':cls(ch)}">${ch==null?'':(ch>0?'&#9650; +':'&#9660; ')+ch.toFixed(2)+'%'}</span></div><div style="font-variant-numeric:tabular-nums">${m.live?'$'+px2(m.live,m.class):'-'}</div>${spark(m)}</div>`}
 async function setGoal(){const g=+$('goalin').value,m=$('goalmsg');if(!(g>0))return;m.className='mut';m.textContent='Saving…';
  try{const r=await fetch('/api/goal',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':'1'},body:JSON.stringify({goal:g})});
